@@ -320,7 +320,6 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-lore-group>summary::-webkit-details-marker{display:none}
 .spell-lore-group>summary:after{content:"＋";margin-left:auto;color:var(--gold)}
 .spell-lore-group[open]>summary:after{content:"−"}
-.spell-lore-count{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
 .spell-lore-source{font-size:11px;font-weight:400;white-space:nowrap;text-decoration:underline dotted}
 .spell-lore-body{padding:9px;display:grid;gap:6px}
 .spell-entry{display:flex;align-items:center;gap:10px;padding:8px 9px;background:#28221d;border:1px solid #403329;border-radius:5px;min-width:0}
@@ -584,7 +583,6 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 <div class="field"><label>Search Spells</label><input id="spellsSearch" type="search" placeholder="Search a spell or Lore..." oninput="renderSpellCatalogue()"></div>
 <div class="field"><label>Filter by Lore</label><select id="spellsLoreFilter" onchange="renderSpellCatalogue()"><option value="">All Lores</option></select></div>
 </div>
-<div id="spellsCatalogueCount" class="muted" style="margin:12px 0 8px"></div>
 <div id="spellsCatalogueList" class="spell-catalogue-list"></div>
 <p class="muted" style="margin-top:14px">Use the TOW Lore links for casting values, ranges and complete spell rules. Renegade-labeled Lore variants are not duplicated here while their separate index entries remain unavailable for verification.</p>
 </div>
@@ -4430,10 +4428,9 @@ const SPELL_LORE_DATA = [
 ];
 function renderSpellCatalogue(){
  const list=document.getElementById("spellsCatalogueList");
- const count=document.getElementById("spellsCatalogueCount");
  const search=document.getElementById("spellsSearch");
  const filter=document.getElementById("spellsLoreFilter");
- if(!list||!count||!search||!filter)return;
+ if(!list||!search||!filter)return;
  const currentFilter=filter.value;
  if(filter.options.length!==SPELL_LORE_DATA.length+1){
   filter.innerHTML='<option value="">All Lores</option>'+SPELL_LORE_DATA.map(function(lore){return '<option value="'+esc(lore.name)+'">'+esc(lore.name)+'</option>';}).join("");
@@ -4441,15 +4438,14 @@ function renderSpellCatalogue(){
  }
  const query=String(search.value||"").trim().toLowerCase();
  const selected=filter.value;
- let visibleTotal=0,html="";
+ let html="";
  SPELL_LORE_DATA.forEach(function(lore){
   if(selected&&selected!==lore.name)return;
   const matches=lore.spells.filter(function(spell){return !query||lore.name.toLowerCase().includes(query)||spell[0].toLowerCase().includes(query);});
   if(!matches.length)return;
-  visibleTotal+=matches.length;
   const source="https://tow.whfb.app/the-lores-of-magic/"+lore.slug;
   html+='<details class="spell-lore-group"'+(query||selected?' open':'')+'>';
-  html+='<summary><span>'+esc(lore.name)+'</span><span class="spell-lore-count">'+matches.length+' spell'+(matches.length===1?'':'s')+'</span><a class="spell-lore-source" href="'+source+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">TOW Index</a></summary>';
+  html+='<summary><span>'+esc(lore.name)+'</span><a class="spell-lore-source" href="'+source+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">TOW Index</a></summary>';
   html+='<div class="spell-lore-body">';
   matches.forEach(function(spell){
    const label=spell[1]==="Signature"?"Signature Spell":"Spell "+spell[1];
@@ -4458,7 +4454,6 @@ function renderSpellCatalogue(){
   html+='</div></details>';
  });
  list.innerHTML=html||'<div class="empty">No spells match this search.</div>';
- count.textContent=visibleTotal+' spell entries · '+(selected?selected:(query?'matching Lores':'29 Lores'));
 }
 
 </script>
