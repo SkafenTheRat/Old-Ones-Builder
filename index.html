@@ -2431,15 +2431,27 @@ reader.readAsText(file);
 const BEASTMEN_CHAOS_MUTATIONS=[{id:"mutation_slug_skin",name:"Slug-skin",points:50},{id:"mutation_crown_of_horns",name:"Crown of Horns (Beastmen)",points:45},{id:"mutation_muscular_monstrosity",name:"Muscular Monstrosity",points:35},{id:"mutation_pelt_of_midnight",name:"Pelt of Midnight",points:35},{id:"mutation_gouge_tusks",name:"Gouge-tusks",points:30},{id:"mutation_rune_of_the_beast_ascendant",name:"Rune of the Beast Ascendant",points:25},{id:"mutation_many_limbed_fiend",name:"Many-limbed Fiend",points:20},{id:"mutation_gnarled_hide",name:"Gnarled Hide",points:15},{id:"mutation_uncanny_senses",name:"Uncanny Senses",points:10}];
 function armyEquipmentGroup(item){const c=String(item?.category||"").trim().toLowerCase();if(c==="melee weapon"||c==="melee weapons")return "Weapons";if(c==="ranged weapon"||c==="ranged weapons")return "Ranged Weapons";if(c==="armour"||c==="armor")return "Armour";return "Options";}
 function isPlainHandWeapon(item){return String(item?.name||"").trim().toLowerCase()==="hand weapon";}
-function armyMagicItemsForUnit(unit){
- const profile=normalizeUnit(unit);
+function armyMagicItemsForUnit(unit,capOverride,standardMode="legacy"){
+ const profile=normalizeUnit(unit),cap=capOverride===undefined?parsePointCost(unit.magicItemLimit):parsePointCost(capOverride);
+ const slug=String(unit.sourceKey||"").split(":")[1]||String(unit.id||"").replace(/^br_unit_/,"");
+ const legacyStandardUnits=["bestigor-herd","minotaur-herd","centigor-herd","wargor"];
+ const accepts=item=>{
+  const standard=String(item.type||"").trim().toLowerCase()==="magic standard";
+  if(standardMode==="only"&&!standard)return false;
+  if(standardMode==="exclude"&&standard)return false;
+  if(standardMode==="legacy"&&standard&&!legacyStandardUnits.includes(slug))return false;
+  return parsePointCost(item.points??item.cost)<=cap;
+ };
  const all=[...(magicItems||[]).map(x=>({...x,armySource:"common"})),...(factionMagicItems||[]).filter(x=>x.factionId===unit.factionId).map(x=>({...x,armySource:"faction"}))],seen=new Set(),items=[];
- all.forEach(item=>{const key=String(item.name||"").toLowerCase();if(!key||seen.has(key)||(item.type==="Magic Standard"&&!["bestigor-herd","minotaur-herd","centigor-herd","wargor"].includes(String(unit.sourceKey||"").split(":")[1])))return;const points=parsePointCost(item.points);if(points>parsePointCost(unit.magicItemLimit))return;seen.add(key);items.push({...item,points});});
- unitItemList(unit,"magicItems","magic item").forEach((item,i)=>{const key=String(item.name||"").toLowerCase(),points=parsePointCost(item.points??item.cost);if(key&&!seen.has(key)&&points<=parsePointCost(unit.magicItemLimit)){seen.add(key);items.push({...item,id:item.id||"unit_magic_"+i,type:item.type||"Magic Item",points,armySource:"unit"});}});
+ all.forEach(item=>{const key=String(item.name||"").toLowerCase();if(!key||seen.has(key)||!accepts(item))return;const points=parsePointCost(item.points);seen.add(key);items.push({...item,points});});
+ unitItemList(unit,"magicItems","magic item").forEach((item,i)=>{const key=String(item.name||"").toLowerCase(),points=parsePointCost(item.points??item.cost);if(key&&!seen.has(key)&&accepts(item)){seen.add(key);items.push({...item,id:item.id||"unit_magic_"+i,type:item.type||"Magic Item",points,armySource:"unit"});}});
  return items.sort(compareMagicItemPoints);
 }
-function armyChaosMutationsForUnit(unit){
- const cap=parsePointCost(unit.chaosMutationLimit);if(!cap)return [];
+function armyMagicStandardsForUnit(unit,cap){
+ return armyMagicItemsForUnit(unit,cap,"only").filter(item=>String(item.type||"").trim().toLowerCase()==="magic standard");
+}
+function armyChaosMutationsForUnit(unit,capOverride){
+ const cap=capOverride===undefined?parsePointCost(unit.chaosMutationLimit):parsePointCost(capOverride);if(!cap)return [];
  return unitItemList(unit,"chaosMutations","chaos mutation")
   .map((x,i)=>({id:x.id||"unit_mutation_"+i,name:x.name||String(x),points:parsePointCost(x.points??x.cost),desc:x.desc||""}))
   .filter(x=>x.name&&x.points<=cap)
@@ -2457,7 +2469,89 @@ function defaultArmyEquipmentChoices(unit,selectedOptionIds=[]){
  ["Weapons","Ranged Weapons","Armour"].forEach(group=>{const a=all.filter(x=>armyEquipmentGroup(x)===group),opt=a.find(x=>!x.included&&selected.has(x.id)&&!(group==="Weapons"&&isPlainHandWeapon(x))),base=a.find(x=>x.included);choices[group]=opt?.id||base?.id||(group==="Armour"&&a.length?"__none__":"");});
  return choices;
 }
-function armyExclusiveEquipmentGroupDefinitions(unit){
+function armyCommandGroupDefinition(unit){
+ const sourceKey=String(unit?.sourceKey||"");
+ const slug=sourceKey.includes(":")?sourceKey.slice(sourceKey.lastIndexOf(":")+1):String(unit?.id||"").replace(/^br_unit_/,"");
+ const definitions={
+  "gor-herd":{roles:{champion:{name:"True-horn",cost:7},standardBearer:{label:"Standard Bearer",cost:5},musician:{label:"Musician",cost:5}},championMagicItemLimit:25,magicStandardLimit:50,magicStandardPer1000:1},
+  "bestigor-herd":{roles:{champion:{name:"Gouge-horn",cost:8},standardBearer:{label:"Standard Bearer",cost:6},musician:{label:"Musician",cost:6}},championMagicItemLimit:25,championChaosMutationLimit:25,magicStandardLimit:50},
+  "primal-warherd":{roles:{champion:{name:"Foe-render",cost:7},standardBearer:{label:"Standard Bearer",cost:5},musician:{label:"Musician",cost:5}},championMagicItemLimit:25,magicStandardLimit:50},
+  "ungor-herd":{roles:{champion:{name:"Half-horn",cost:7},standardBearer:{label:"Standard Bearer",cost:5},musician:{label:"Musician",cost:5}}},
+  "minotaur-herd":{roles:{champion:{name:"Bloodkine",cost:6},standardBearer:{label:"Standard Bearer",cost:6},musician:{label:"Musician",cost:6}},championMagicItemLimit:25,championChaosMutationLimit:25,magicStandardLimit:50},
+  "centigor-herd":{roles:{champion:{name:"Gorehoof",cost:8},standardBearer:{label:"Standard Bearer",cost:6},musician:{label:"Musician",cost:6}},championMagicItemLimit:25,magicStandardLimit:50,magicStandardPer1000:1},
+  "warped-gors":{roles:{champion:{name:"Splice-horn",cost:8},standardBearer:{label:"Standard Bearer",cost:6},musician:{label:"Musician",cost:6}}},
+  "dragon-ogres":{roles:{champion:{name:"Shartak",cost:7}},championMagicItemLimit:25,championChaosMutationLimit:25}
+ };
+ return definitions[slug]||null;
+}
+function armyEntryCommandGroupCost(entry,unit){
+ const config=armyCommandGroupDefinition(unit),selected=entry?.commandGroup||{};
+ if(!config)return 0;
+ return Object.entries(config.roles).reduce((sum,[role,upgrade])=>sum+(selected[role]?parsePointCost(upgrade.cost):0),0);
+}
+function armyEntryCommandGroupNotes(entry,unit){
+ const config=armyCommandGroupDefinition(unit),selected=entry?.commandGroup||{};
+ if(!config)return [];
+ return Object.entries(config.roles).filter(([role])=>selected[role]).map(([role,upgrade])=>{
+  const label=role==="champion"?"Champion ("+upgrade.name+")":upgrade.label;
+  return label+" · +"+parsePointCost(upgrade.cost)+" pts";
+ });
+}
+function renderArmyCommandGroup(entry,unit){
+ const config=armyCommandGroupDefinition(unit);
+ if(!config)return "";
+ const selected=entry.commandGroup||{};
+ const rows=Object.entries(config.roles).map(([role,upgrade])=>{
+  const label=role==="champion"?"Champion ("+upgrade.name+")":upgrade.label;
+  return '<label class="army-profile-control"><input type="checkbox" '+(selected[role]?"checked":"")+' onchange="setArmyEntryCommandGroup(&quot;'+esc(entry.id)+'&quot;,&quot;'+role+'&quot;,this.checked)"><span>'+esc(label)+'</span><em class="army-profile-cost">+'+parsePointCost(upgrade.cost)+' pts</em></label>';
+ }).join("");
+ return '<section class="army-unit-profile-section army-command-group"><h4>Command Group</h4><div class="army-profile-control-list">'+rows+'</div><small class="muted">Command Group upgrades are purchased per unit.</small></section>';
+}
+function setArmyEntryCommandGroup(entryId,role,checked){
+ const army=armies.find(x=>x.id===selectedArmyId),entry=army?.entries?.find(x=>x.id===entryId),unit=units.find(x=>x.id===entry?.unitId);
+ if(!army||!entry||!unit)return;
+ const config=armyCommandGroupDefinition(unit);
+ if(!config||!config.roles[role])return;
+ ensureArmyEntryProfileState(entry,unit);
+ entry.commandGroup=entry.commandGroup||{champion:false,standardBearer:false,musician:false};
+ entry.commandGroup[role]=!!checked;
+ if(role==="champion"&&!checked){
+  entry.selectedMagicItemIds=[];
+  entry.selectedChaosMutationIds=[];
+ }
+ if(role==="standardBearer"&&!checked)entry.selectedMagicStandardIds=[];
+ save();
+ renderArmies();
+ document.querySelectorAll("details.army-unit-profile").forEach(profile=>{
+  if(profile.dataset.entryProfile===entryId)profile.open=true;
+ });
+}
+function armyEntryMagicItemCap(entry,unit){
+ const config=armyCommandGroupDefinition(unit);
+ return config?((entry?.commandGroup?.champion)?parsePointCost(config.championMagicItemLimit):0):parsePointCost(unit?.magicItemLimit);
+}
+function armyEntryMagicStandardCap(entry,unit){
+ const config=armyCommandGroupDefinition(unit);
+ return config&&entry?.commandGroup?.standardBearer?parsePointCost(config.magicStandardLimit):0;
+}
+function armyEntryChaosMutationCap(entry,unit){
+ const config=armyCommandGroupDefinition(unit);
+ return config?((entry?.commandGroup?.champion)?parsePointCost(config.championChaosMutationLimit):0):parsePointCost(unit?.chaosMutationLimit);
+}
+function armyEntryMagicItemList(entry,unit){
+ const cap=armyEntryMagicItemCap(entry,unit);
+ if(!cap)return [];
+ return armyMagicItemsForUnit(unit,cap,armyCommandGroupDefinition(unit)?"exclude":"legacy");
+}
+function armyEntryMagicStandardList(entry,unit){
+ const cap=armyEntryMagicStandardCap(entry,unit);
+ return cap?armyMagicStandardsForUnit(unit,cap):[];
+}
+function armyEntryMutationList(entry,unit){
+ const cap=armyEntryChaosMutationCap(entry,unit);
+ return cap?armyChaosMutationsForUnit(unit,cap):[];
+}
+function armyExclusiveEquipmentGroupDefinitions(unit)
  const sourceKey=String(unit?.sourceKey||"");
  const slug=sourceKey.includes(":")?sourceKey.slice(sourceKey.lastIndexOf(":")+1):String(unit?.id||"").replace(/^br_unit_/,"");
  const definitions={
@@ -2544,9 +2638,26 @@ function ensureArmyEntryProfileState(entry,unit){
  const baseWizard=Math.max(0,Math.min(4,parseInt(unit.wizardLevel,10)||0));
  const savedWizard=parseInt(entry.selectedWizardLevel,10);
  entry.selectedWizardLevel=baseWizard?Math.max(baseWizard,Math.min(4,Number.isFinite(savedWizard)?savedWizard:baseWizard)):0;
- const magic=armyMagicItemsForUnit(unit),mutations=armyChaosMutationsForUnit(unit);
  if(!Array.isArray(entry.selectedMagicItemIds))entry.selectedMagicItemIds=[];
+ if(!Array.isArray(entry.selectedMagicStandardIds))entry.selectedMagicStandardIds=[];
  if(!Array.isArray(entry.selectedChaosMutationIds))entry.selectedChaosMutationIds=[];
+ const commandConfig=armyCommandGroupDefinition(unit);
+ if(commandConfig){
+  entry.commandGroup={champion:!!entry.commandGroup?.champion,standardBearer:!!entry.commandGroup?.standardBearer,musician:!!entry.commandGroup?.musician};
+  const legacyCap=Math.max(parsePointCost(unit.magicItemLimit),parsePointCost(commandConfig.championMagicItemLimit),parsePointCost(commandConfig.magicStandardLimit));
+  const legacyItems=armyMagicItemsForUnit(unit,legacyCap,"legacy"),legacySelected=legacyItems.filter(item=>entry.selectedMagicItemIds.includes(item.id));
+  const legacyStandards=legacySelected.filter(item=>String(item.type||"").toLowerCase()==="magic standard");
+  const legacyMagic=legacySelected.filter(item=>String(item.type||"").toLowerCase()!=="magic standard");
+  const legacyMutations=armyChaosMutationsForUnit(unit,Math.max(parsePointCost(unit.chaosMutationLimit),parsePointCost(commandConfig.championChaosMutationLimit))).filter(item=>entry.selectedChaosMutationIds.includes(item.id));
+  if((legacyMagic.length||legacyMutations.length)&&commandConfig.championMagicItemLimit)entry.commandGroup.champion=true;
+  if(legacyStandards.length&&commandConfig.magicStandardLimit)entry.commandGroup.standardBearer=true;
+  if(legacyStandards.length){
+   entry.selectedMagicStandardIds=[...new Set([...entry.selectedMagicStandardIds,...legacyStandards.map(item=>item.id)])];
+   const moved=new Set(legacyStandards.map(item=>item.id));
+   entry.selectedMagicItemIds=entry.selectedMagicItemIds.filter(id=>!moved.has(id));
+  }
+ }
+ const magic=armyEntryMagicItemList(entry,unit),standards=armyEntryMagicStandardList(entry,unit),mutations=armyEntryMutationList(entry,unit);
  entry.selectedOptionIds.slice().forEach(id=>{const gear=equipmentById(id);if(!gear)return;const name=String(gear.name||"").toLowerCase(),m=magic.find(x=>String(x.name).toLowerCase()===name),c=mutations.find(x=>String(x.name).toLowerCase()===name);if(m){if(!entry.selectedMagicItemIds.includes(m.id))entry.selectedMagicItemIds.push(m.id);entry.selectedOptionIds=entry.selectedOptionIds.filter(x=>x!==id);}else if(c){if(!entry.selectedChaosMutationIds.includes(c.id))entry.selectedChaosMutationIds.push(c.id);entry.selectedOptionIds=entry.selectedOptionIds.filter(x=>x!==id);}});
  const all=armyProfileEquipmentItems(unit),defaults=defaultArmyEquipmentChoices(unit,entry.selectedOptionIds);
  const forbiddenHandWeaponOptionIds=new Set((profile.optionEquipment||[]).filter(o=>isPlainHandWeapon(equipmentById(o.id))).map(o=>o.id));
@@ -2565,6 +2676,7 @@ function ensureArmyEntryProfileState(entry,unit){
  const validIds=new Set(all.filter(x=>armyEquipmentGroup(x)==="Options").map(x=>x.id));
  entry.selectedAdditionalEquipmentIds=[...new Set([...base,...existing,...optional])].filter(id=>validIds.has(id));
  entry.selectedMagicItemIds=entry.selectedMagicItemIds.filter(id=>magic.some(x=>x.id===id));
+ entry.selectedMagicStandardIds=entry.selectedMagicStandardIds.filter(id=>standards.some(x=>x.id===id));
  entry.selectedChaosMutationIds=entry.selectedChaosMutationIds.filter(id=>mutations.some(x=>x.id===id));
  const exclusiveGroups=armyExclusiveEquipmentGroups(unit),exclusiveIds=new Set(exclusiveGroups.flatMap(group=>group.options.filter(option=>option.item).map(option=>option.id)));
  if(!entry.exclusiveEquipmentChoices||typeof entry.exclusiveEquipmentChoices!=="object")entry.exclusiveEquipmentChoices={};
@@ -2590,8 +2702,9 @@ function ensureArmyEntryProfileState(entry,unit){
   if(chosen?.item)entry.selectedOptionIds.push(chosen.id);
  });
 }
-function armyEntryChosenMagicItems(entry,unit){const list=armyMagicItemsForUnit(unit),ids=new Set(entry.selectedMagicItemIds||[]);return list.filter(x=>ids.has(x.id));}
-function armyEntryChosenMutations(entry,unit){const list=armyChaosMutationsForUnit(unit),ids=new Set(entry.selectedChaosMutationIds||[]);return list.filter(x=>ids.has(x.id));}
+function armyEntryChosenMagicItems(entry,unit){const list=armyEntryMagicItemList(entry,unit),ids=new Set(entry.selectedMagicItemIds||[]);return list.filter(x=>ids.has(x.id));}
+function armyEntryChosenMagicStandards(entry,unit){const list=armyEntryMagicStandardList(entry,unit),ids=new Set(entry.selectedMagicStandardIds||[]);return list.filter(x=>ids.has(x.id));}
+function armyEntryChosenMutations(entry,unit){const list=armyEntryMutationList(entry,unit),ids=new Set(entry.selectedChaosMutationIds||[]);return list.filter(x=>ids.has(x.id));}
 function armyWizardUpgradeCost(unit,targetLevel){
  const base=Math.max(0,Math.min(4,parseInt(unit?.wizardLevel,10)||0));
  const target=Math.max(base,Math.min(4,parseInt(targetLevel,10)||base));
@@ -2602,10 +2715,15 @@ function armyWizardUpgradeCost(unit,targetLevel){
 function armyEntryUnitCost(entry){
  const unit=units.find(u=>u.id===entry.unitId);if(!unit)return 0;ensureArmyEntryProfileState(entry,unit);const p=normalizeUnit(unit);
  const gear=(entry.selectedOptionIds||[]).reduce((sum,id)=>{const x=(p.optionEquipment||[]).find(o=>o.id===id);return sum+(x?parsePointCost(x.cost):0);},0);
+ return parsePointCost(p.points)+gear;
+}
+function armyEntryUnitUpgradeCost(entry){
+ const unit=units.find(u=>u.id===entry.unitId);if(!unit)return 0;ensureArmyEntryProfileState(entry,unit);
  const magic=armyEntryChosenMagicItems(entry,unit).reduce((sum,x)=>sum+parsePointCost(x.points),0);
+ const standards=armyEntryChosenMagicStandards(entry,unit).reduce((sum,x)=>sum+parsePointCost(x.points),0);
  const mutations=armyEntryChosenMutations(entry,unit).reduce((sum,x)=>sum+parsePointCost(x.points),0);
  const wizard=armyWizardUpgradeCost(unit,entry.selectedWizardLevel);
- return parsePointCost(p.points)+gear+magic+mutations+wizard;
+ return armyEntryCommandGroupCost(entry,unit)+magic+standards+mutations+wizard;
 }
 function armyUnitModelCountBounds(unit){
  const size=String(unit?.unitSize||"").trim();
@@ -2641,7 +2759,7 @@ function armyEntryModelCount(entry,unit){
 }
 function armyEntryProfileCost(entry){
  const unit=units.find(u=>u.id===entry.unitId);
- return unit?armyEntryUnitCost(entry)*armyEntryModelCount(entry,unit):0;
+ return unit?armyEntryUnitCost(entry)*armyEntryModelCount(entry,unit)+armyEntryUnitUpgradeCost(entry):0;
 }
 function setArmyEntryEquipmentChoice(entryId,group,itemId){
  const army=armies.find(x=>x.id===selectedArmyId),entry=army?.entries?.find(x=>x.id===entryId),unit=units.find(x=>x.id===entry?.unitId);if(!army||!entry||!unit)return;
@@ -2665,9 +2783,16 @@ function setArmyEntryGeneral(entryId,checked){
 }
 function addArmyEntrySpecialItemById(entryId,kind,itemId){
  const army=armies.find(x=>x.id===selectedArmyId),entry=army?.entries?.find(x=>x.id===entryId),unit=units.find(x=>x.id===entry?.unitId);if(!army||!entry||!unit)return;
- ensureArmyEntryProfileState(entry,unit);const magic=kind==="magicItems",list=magic?armyMagicItemsForUnit(unit):armyChaosMutationsForUnit(unit),item=list.find(x=>String(x.id)===String(itemId));if(!item){alert("Choose an item first.");return;}
- const field=magic?"selectedMagicItemIds":"selectedChaosMutationIds";if(entry[field].includes(item.id)){alert("This item is already selected.");return;}
- const cap=parsePointCost(magic?unit.magicItemLimit:unit.chaosMutationLimit),used=(magic?armyEntryChosenMagicItems(entry,unit):armyEntryChosenMutations(entry,unit)).reduce((sum,x)=>sum+parsePointCost(x.points),0);
+ ensureArmyEntryProfileState(entry,unit);
+ const magic=kind==="magicItems",standard=kind==="magicStandards";
+ const list=magic?armyEntryMagicItemList(entry,unit):standard?armyEntryMagicStandardList(entry,unit):armyEntryMutationList(entry,unit);
+ const item=list.find(x=>String(x.id)===String(itemId));if(!item){alert("Choose an item first.");return;}
+ const field=magic?"selectedMagicItemIds":standard?"selectedMagicStandardIds":"selectedChaosMutationIds";
+ if(entry[field].includes(item.id)){alert("This item is already selected.");return;}
+ if(standard&&entry.selectedMagicStandardIds.length){alert("A unit may carry only one magic standard.");return;}
+ const cap=magic?armyEntryMagicItemCap(entry,unit):standard?armyEntryMagicStandardCap(entry,unit):armyEntryChaosMutationCap(entry,unit);
+ const selected=magic?armyEntryChosenMagicItems(entry,unit):standard?armyEntryChosenMagicStandards(entry,unit):armyEntryChosenMutations(entry,unit);
+ const used=selected.reduce((sum,x)=>sum+parsePointCost(x.points),0);
  if(used+parsePointCost(item.points)>cap){alert("This selection would exceed the points allowance.");return;}
  entry[field].push(item.id);save();renderArmies();
 }
@@ -2677,13 +2802,14 @@ function addArmyEntrySpecialItem(entryId,kind,selectId){
 }
 function removeArmyEntrySpecialItem(entryId,kind,itemId){
  const army=armies.find(x=>x.id===selectedArmyId),entry=army?.entries?.find(x=>x.id===entryId);if(!army||!entry)return;
- const field=kind==="magicItems"?"selectedMagicItemIds":"selectedChaosMutationIds";entry[field]=(entry[field]||[]).filter(x=>x!==itemId);save();renderArmies();
+ const field=kind==="magicItems"?"selectedMagicItemIds":kind==="magicStandards"?"selectedMagicStandardIds":"selectedChaosMutationIds";
+ entry[field]=(entry[field]||[]).filter(x=>x!==itemId);save();renderArmies();
 }
 function armyMagicItemTypeLabel(type){
  const labels={"Magic Weapon":"Magic Weapons","Magic Armour":"Magic Armour","Talisman":"Talismans","Magic Standard":"Magic Standards","Enchanted Item":"Enchanted Items","Arcane Item":"Arcane Items"};
  return labels[type]||String(type||"Other Magic Items");
 }
-function renderArmyMagicItemPicker(entry,list,chosen){
+function renderArmyMagicItemPicker(entry,list,chosen,kind="magicItems",cap=0,used=0,single=false){
  const groups=[
   {key:"common",label:"Common Magic Items"},
   {key:"faction",label:"Faction Magic Items"},
@@ -2691,7 +2817,7 @@ function renderArmyMagicItemPicker(entry,list,chosen){
  ];
  const typeOrder=["Magic Weapon","Magic Armour","Talisman","Magic Standard","Enchanted Item","Arcane Item"];
  return groups.map(source=>{
-  const available=list.filter(x=>(x.armySource||"common")===source.key&&!chosen.has(String(x.id)));
+  const available=list.filter(x=>(x.armySource||"common")===source.key&&!chosen.has(String(x.id))&&used+parsePointCost(x.points??x.cost)<=cap&&(!single||chosen.size===0));
   if(!available.length)return "";
   const typeNames=[...new Set(available.map(x=>String(x.type||"Other Magic Items")))].sort((a,b)=>{
    const maxA=Math.max(0,...available.filter(x=>String(x.type||"Other Magic Items")===a).map(x=>parsePointCost(x.points??x.cost)));
@@ -2700,21 +2826,24 @@ function renderArmyMagicItemPicker(entry,list,chosen){
   });
   const categories=typeNames.map(type=>{
    const items=available.filter(x=>String(x.type||"Other Magic Items")===type).sort(compareMagicItemPoints);
-   const rows=items.map(x=>'<div class="army-profile-magic-option"><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a><span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" onclick="addArmyEntrySpecialItemById(&quot;'+esc(entry.id)+'&quot;,&quot;magicItems&quot;,&quot;'+esc(x.id)+'&quot;)">Add</button></div>').join("");
+   const rows=items.map(x=>'<div class="army-profile-magic-option"><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a><span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" onclick="addArmyEntrySpecialItemById(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">Add</button></div>').join("");
    return '<details class="army-profile-magic-category"><summary><strong>'+esc(armyMagicItemTypeLabel(type))+'</strong></summary><div class="army-profile-magic-category-body">'+rows+'</div></details>';
   }).join("");
   return '<details class="army-profile-magic-source" open><summary><strong>'+source.label+'</strong></summary><div class="army-profile-magic-source-body">'+categories+'</div></details>';
  }).join("");
 }
 function renderArmyEntrySpecialSection(entry,unit,kind){
- const magic=kind==="magicItems",label=magic?"Magic Items":"Chaos Mutations",cap=parsePointCost(magic?unit.magicItemLimit:unit.chaosMutationLimit);
- const list=magic?armyMagicItemsForUnit(unit):armyChaosMutationsForUnit(unit),selected=magic?armyEntryChosenMagicItems(entry,unit):armyEntryChosenMutations(entry,unit);
+ const magic=kind==="magicItems",standard=kind==="magicStandards";
+ const label=magic?(armyCommandGroupDefinition(unit)?"Champion Magic Items":"Magic Items"):standard?"Magic Standard":"Chaos Mutations";
+ const cap=magic?armyEntryMagicItemCap(entry,unit):standard?armyEntryMagicStandardCap(entry,unit):armyEntryChaosMutationCap(entry,unit);
+ const list=magic?armyEntryMagicItemList(entry,unit):standard?armyEntryMagicStandardList(entry,unit):armyEntryMutationList(entry,unit);
+ const selected=magic?armyEntryChosenMagicItems(entry,unit):standard?armyEntryChosenMagicStandards(entry,unit):armyEntryChosenMutations(entry,unit);
  const used=selected.reduce((sum,x)=>sum+parsePointCost(x.points),0);if(!cap&&!selected.length)return "";
  const selectId="army-"+kind+"-"+entry.id,chosen=new Set(selected.map(x=>String(x.id)));
- const available=list.filter(x=>!chosen.has(String(x.id)));
+ const available=list.filter(x=>!chosen.has(String(x.id))&&used+parsePointCost(x.points)<=cap&&(!standard||selected.length===0));
  const options=available.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+parsePointCost(x.points)+' pts</option>').join("");
- const chosenHtml=selected.map(x=>'<div class="army-profile-selected">'+(magic?'<a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a>':'<span>'+esc(x.name)+'</span>')+'<span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" class="danger" onclick="removeArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">Remove</button></div>').join("");
- const pickerHtml=magic?renderArmyMagicItemPicker(entry,list,chosen):'<div class="army-profile-add-row"><select id="'+esc(selectId)+'"><option value="" disabled selected>Select a mutation</option>'+options+'</select><button type="button" onclick="addArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(selectId)+'&quot;)" '+(!options?"disabled":"")+'>Add</button></div>';
+ const chosenHtml=selected.map(x=>'<div class="army-profile-selected">'+((magic||standard)?'<a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a>':'<span>'+esc(x.name)+'</span>')+'<span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" class="danger" onclick="removeArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">Remove</button></div>').join("");
+ const pickerHtml=(magic||standard)?renderArmyMagicItemPicker(entry,list,chosen,kind,cap,used,standard):'<div class="army-profile-add-row"><select id="'+esc(selectId)+'"><option value="" disabled selected>Select a mutation</option>'+options+'</select><button type="button" onclick="addArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(selectId)+'&quot;)" '+(!options?"disabled":"")+'>Add</button></div>';
  return '<details class="army-profile-accordion"><summary><strong>'+label+'</strong><span class="army-profile-limit">'+used+' / '+cap+' pts</span></summary><div class="army-profile-accordion-body">'+pickerHtml+(chosenHtml||'<p class="army-profile-empty">No '+label.toLowerCase()+' selected.</p>')+'</div></details>';
 }
 function renderArmyEntryRadioGroup(entry,group,label,items,selectedId,allowNone,baseItems=[]){
@@ -2890,6 +3019,17 @@ function armyCompositionValidationRows(army,armyList){
   if(!selected||selected==="__none__")add(unit.name+" equipment","Choose one option for "+group.label+".",false,false);
  }));
  const points=Math.max(0,parsePointCost(army.pointsLimit));
+ const standardLimitGroups=new Map();
+ entries.forEach(({entry,unit})=>{
+  const config=armyCommandGroupDefinition(unit);
+  if(!config?.magicStandardPer1000||!entry.commandGroup?.standardBearer||!armyEntryChosenMagicStandards(entry,unit).length)return;
+  const current=standardLimitGroups.get(unit.id)||{name:unit.name,count:0,per1000:config.magicStandardPer1000};
+  current.count++;standardLimitGroups.set(unit.id,current);
+ });
+ standardLimitGroups.forEach(group=>{
+  const allowed=Math.floor(points/1000)*group.per1000;
+  add(group.name+" Magic Standard allowance",group.count+" / "+allowed+" units with a magic standard allowed per 1,000 pts.",group.count<=allowed,false);
+ });
  const total=armyTotal(army);
  const format=army.compositionFormat||"Open War";
  const grandMelee=format==="Grand Melee"||format==="Grand Melee + Combined Arms";
@@ -3189,10 +3329,10 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const startingHtml=starting.length?'<div class="army-profile-equipment-list">'+starting.map(x=>esc(x.name==="Shield"&&String(unit.sourceKey||"").endsWith(":primal-warherd")?"Shield (Ungors)":x.name)).join(", ")+'</div>':'<div class="army-profile-empty">No starting equipment.</div>';
    const custom=profile.customEquipment||[],customHtml=custom.length?renderUnitCustomEquipment(custom):"";
    const equipmentHtml='<section class="army-unit-profile-section"><h4>Equipment:</h4>'+startingHtml+customHtml+'</section>';
-   const magicHtml=renderArmyEntrySpecialSection(entry,unit,"magicItems"),mutHtml=renderArmyEntrySpecialSection(entry,unit,"chaosMutations");
-   const wizardHtml=renderArmyWizardLevelControl(entry,unit),exclusiveHtml=renderArmyExclusiveEquipmentGroups(entry,exclusiveGroups);
-   const hasOptional=!!(optional.length||magicHtml||mutHtml||exclusiveHtml);
-   const optionalHtml=(hasOptional||wizardHtml)?'<section class="army-unit-profile-section army-profile-optional"><h4>Optional</h4>'+wizardHtml+exclusiveHtml+weaponsHtml+rangedHtml+armourHtml+additionalHtml+magicHtml+mutHtml+'</section>':"";
+   const magicHtml=renderArmyEntrySpecialSection(entry,unit,"magicItems"),standardHtml=renderArmyEntrySpecialSection(entry,unit,"magicStandards"),mutHtml=renderArmyEntrySpecialSection(entry,unit,"chaosMutations");
+   const wizardHtml=renderArmyWizardLevelControl(entry,unit),exclusiveHtml=renderArmyExclusiveEquipmentGroups(entry,exclusiveGroups),commandHtml=renderArmyCommandGroup(entry,unit);
+   const hasOptional=!!(optional.length||magicHtml||standardHtml||mutHtml||exclusiveHtml);
+   const optionalHtml=(hasOptional||wizardHtml)?'<section class="army-unit-profile-section army-profile-optional"><h4>Optional</h4>'+wizardHtml+exclusiveHtml+weaponsHtml+rangedHtml+armourHtml+additionalHtml+magicHtml+standardHtml+mutHtml+'</section>':"";
    const keys=["M","WS","BS","S","T","W","I","A","Ld"],statHead=keys.map(x=>'<th>'+x+'</th>').join(""),statBody=keys.map(x=>'<td>'+esc((profile.stats||{})[x]||"-")+'</td>').join("");
    const modelCount=armyEntryModelCount(entry,unit),modelBounds=armyUnitModelCountBounds(unit);
    const points=armyEntryProfileCost(entry),hero=String(unit.category||"").toLowerCase()==="hero";
@@ -3204,7 +3344,7 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const rulesHtml='<section class="army-unit-profile-section army-profile-rules">'+customRulesHtml+'<h4>Special Rules:</h4>'+(rules.length?rules.join(", "):'<span class="army-profile-empty">No special rules.</span>')+'</section>';
    const desc=String(unit.desc||"").trim(),note=desc&&!/(magic items?|chaos mutations?).*up to\\s*\\d+/i.test(desc)?'<p class="army-unit-note">'+esc(desc)+'</p>':"";
    let html='<div class="army-unit-profile-wrap"><button type="button" class="army-unit-profile-close" title="Remove unit from army" aria-label="Remove '+esc(unit.name)+' from army" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">×</button><details class="army-unit-profile" data-entry-profile="'+esc(entry.id)+'"><summary class="army-unit-profile-header"><div><div class="army-unit-profile-title">'+esc(unit.name)+'</div><div class="army-unit-profile-points"><span id="entryModelCount-'+esc(entry.id)+'">'+modelCount+' '+(modelCount===1?'model':'models')+'</span> · <span id="entryCost-'+esc(entry.id)+'">'+points+'</span> pts</div></div><span class="army-unit-profile-toggle" aria-hidden="true">⌄</span></summary><div class="army-unit-profile-body">';
-   html+=modelCountHtml+note+'<table class="army-unit-stats"><thead><tr><th>Model</th>'+statHead+'</tr></thead><tbody><tr><td>'+esc(unit.name)+'</td>'+statBody+'</tr></tbody></table>';
+   html+=modelCountHtml+note+commandHtml+'<table class="army-unit-stats"><thead><tr><th>Model</th>'+statHead+'</tr></thead><tbody><tr><td>'+esc(unit.name)+'</td>'+statBody+'</tr></tbody></table>';
    if(unit.isNamedCharacter)html+='<div class="muted" style="margin:-5px 0 8px"><b>Named Character</b></div>';
    if(unit.baseSize||unit.unitSize||unit.troopType)html+='<div class="muted" style="margin:-5px 0 8px">Base: '+esc(unit.baseSize||"—")+' · Unit Size: '+esc(unit.unitSize||"—")+' · '+esc(unit.troopType||"—")+'</div>';
    if(Array.isArray(unit.wizardLores)&&unit.wizardLores.length)html+='<div class="muted" style="margin:-5px 0 8px"><b>Wizard Lores:</b> '+unit.wizardLores.map(esc).join(", ")+'</div>';
