@@ -2309,7 +2309,10 @@ function exportUnitsPdf() {
   const faction=factions.find(f=>f.id===army.factionId),infamy=armiesOfInfamy.find(x=>x.id===army.armyOfInfamyId);
   const resolved=(army.entries||[]).map(entry=>{
    const unit=units.find(x=>x.id===entry.unitId);if(!unit)return null;
+   ensureArmyEntryProfileState(entry,unit);
    const profile=normalizeUnit(unit),selectedIds=new Set(entry.selectedOptionIds||[]);
+   const excludedStartingIds=armyEntryExcludedStartingEquipmentIds(entry,unit);
+   profile.basicEquipmentIds=(profile.basicEquipmentIds||[]).filter(id=>!excludedStartingIds.has(id));
    const selectedOptions=(profile.optionEquipment||[]).filter(option=>selectedIds.has(option.id));
    const extras=selectedOptions.reduce((sum,option)=>sum+parsePointCost(option.cost),0);
    const qty=armyEntryModelCount(entry,unit);
@@ -2447,6 +2450,88 @@ function defaultArmyEquipmentChoices(unit,selectedOptionIds=[]){
  ["Weapons","Ranged Weapons","Armour"].forEach(group=>{const a=all.filter(x=>armyEquipmentGroup(x)===group),opt=a.find(x=>!x.included&&selected.has(x.id)&&!(group==="Weapons"&&isPlainHandWeapon(x))),base=a.find(x=>x.included);choices[group]=opt?.id||base?.id||(group==="Armour"&&a.length?"__none__":"");});
  return choices;
 }
+function armyExclusiveEquipmentGroupDefinitions(unit){
+ const sourceKey=String(unit?.sourceKey||"");
+ const slug=sourceKey.includes(":")?sourceKey.slice(sourceKey.lastIndexOf(":")+1):String(unit?.id||"").replace(/^br_unit_/,"");
+ const definitions={
+  "gor-herd":[
+   {id:"unitwide-loadout",label:"Entire unit — choose one",required:true,options:["Additional Hand Weapon","Shield"]}
+  ],
+  "warped-gors":[
+   {id:"unitwide-loadout",label:"Entire unit — choose one",required:true,options:["Additional Hand Weapon","Shield"]}
+  ],
+  "primal-warherd":[
+   {id:"gors-loadout",label:"Gors — choose one",required:true,options:["Additional Hand Weapon",{id:"__primal-gor-shields__",label:"Shields (Gors)",special:true}]},
+   {id:"ungors-weapons",label:"Ungors — choose one",required:true,options:["Thrusting Spears","Throwing Spears"]}
+  ],
+  "ungor-herd":[
+   {id:"unitwide-loadout",label:"Entire unit — choose one",required:false,options:["Thrusting Spears","Throwing Spears",{name:"Shortbow",label:"Shortbow (replaces shields)",removeStartingEquipment:["Shield"]}]}
+  ],
+  "centigor-herd":[
+   {id:"primary-weapons",label:"Entire unit — choose one",required:false,options:["Cavalry Spear","Throwing Spears",{name:"Great Weapon",label:"Great Weapon (replaces shields)",removeStartingEquipment:["Shield"]}]},
+   {id:"thrown-weapons",label:"Entire unit — choose one",required:false,options:["Throwing Axes","Javelins"]}
+  ]
+ };
+ return definitions[slug]||[];
+}
+function armyExclusiveEquipmentGroups(unit){
+ const all=armyProfileEquipmentItems(unit);
+ return armyExclusiveEquipmentGroupDefinitions(unit).map(group=>({
+  ...group,
+  options:group.options.map(spec=>{
+   if(typeof spec==="object"&&spec.special)return {id:spec.id,label:spec.label,item:null,removeStartingEquipment:spec.removeStartingEquipment||[]};
+   const name=typeof spec==="string"?spec:spec.name;
+   const item=all.find(x=>String(x.name||"").trim().toLowerCase()===String(name||"").trim().toLowerCase());
+   return item?{id:item.id,label:spec.label||item.name,item,removeStartingEquipment:spec.removeStartingEquipment||[]}:null;
+  }).filter(Boolean)
+ })).filter(group=>group.options.length>1);
+}
+function armyEntryExcludedStartingEquipmentIds(entry,unit){
+ const excluded=new Set(),all=armyProfileEquipmentItems(unit);
+ armyExclusiveEquipmentGroups(unit).forEach(group=>{
+  const selectedId=entry?.exclusiveEquipmentChoices?.[group.id];
+  const selected=group.options.find(option=>option.id===selectedId);
+  (selected?.removeStartingEquipment||[]).forEach(name=>{
+   all.filter(item=>item.included&&String(item.name||"").trim().toLowerCase()===String(name).trim().toLowerCase()).forEach(item=>excluded.add(item.id));
+  });
+ });
+ return excluded;
+}
+function renderArmyExclusiveEquipmentGroups(entry,groups){
+ if(!groups.length)return "";
+ return groups.map(group=>{
+  const selected=entry.exclusiveEquipmentChoices?.[group.id]||(group.required?"":"__none__");
+  const none=!group.required?'<label class="army-profile-control"><input type="radio" name="army-exclusive-'+esc(entry.id)+'-'+esc(group.id)+'" value="__none__" '+(selected==="__none__"?"checked":"")+' onchange="setArmyEntryExclusiveEquipmentChoice(&quot;'+esc(entry.id)+'&quot;,&quot;'+esc(group.id)+'&quot;,&quot;__none__&quot;)"><span>No additional choice</span><em class="army-profile-cost">free</em></label>':"";
+  const choices=group.options.map(option=>{
+   const cost=option.item?parsePointCost(option.item.cost):0;
+   return '<label class="army-profile-control"><input type="radio" name="army-exclusive-'+esc(entry.id)+'-'+esc(group.id)+'" value="'+esc(option.id)+'" '+(selected===option.id?"checked":"")+' onchange="setArmyEntryExclusiveEquipmentChoice(&quot;'+esc(entry.id)+'&quot;,&quot;'+esc(group.id)+'&quot;,&quot;'+esc(option.id)+'&quot;)"><span>'+esc(option.label)+'</span><em class="army-profile-cost">'+(cost?cost+" pts":"free")+'</em></label>';
+  }).join("");
+  return '<div class="army-profile-optional-group army-exclusive-equipment-group"><h5>'+esc(group.label)+'</h5><div class="army-profile-control-list">'+none+choices+'</div></div>';
+ }).join("");
+}
+function setArmyEntryExclusiveEquipmentChoice(entryId,groupId,choiceId){
+ const army=armies.find(x=>x.id===selectedArmyId),entry=army?.entries?.find(x=>x.id===entryId),unit=units.find(x=>x.id===entry?.unitId);
+ if(!army||!entry||!unit)return;
+ ensureArmyEntryProfileState(entry,unit);
+ const group=armyExclusiveEquipmentGroups(unit).find(x=>x.id===groupId);
+ if(!group)return;
+ const choice=group.options.find(x=>x.id===choiceId);
+ if(!choice&&!(choiceId==="__none__"&&!group.required))return;
+ entry.exclusiveEquipmentChoices=entry.exclusiveEquipmentChoices||{};
+ entry.exclusiveEquipmentChoices[groupId]=choice?choice.id:"__none__";
+ const groupOptionIds=new Set(group.options.filter(x=>x.item).map(x=>x.id));
+ entry.selectedOptionIds=(entry.selectedOptionIds||[]).filter(id=>!groupOptionIds.has(id));
+ entry.selectedAdditionalEquipmentIds=(entry.selectedAdditionalEquipmentIds||[]).filter(id=>!groupOptionIds.has(id));
+ Object.keys(entry.selectedEquipmentChoices||{}).forEach(key=>{
+  if(groupOptionIds.has(entry.selectedEquipmentChoices[key]))entry.selectedEquipmentChoices[key]="";
+ });
+ if(choice?.item)entry.selectedOptionIds.push(choice.id);
+ save();
+ renderArmies();
+ document.querySelectorAll("details.army-unit-profile").forEach(profile=>{
+  if(profile.dataset.entryProfile===entryId)profile.open=true;
+ });
+}
 function ensureArmyEntryProfileState(entry,unit){
  const profile=normalizeUnit(unit);entry.selectedOptionIds=Array.isArray(entry.selectedOptionIds)?entry.selectedOptionIds:[];armyEntryModelCount(entry,unit);
  const baseWizard=Math.max(0,Math.min(4,parseInt(unit.wizardLevel,10)||0));
@@ -2474,6 +2559,29 @@ function ensureArmyEntryProfileState(entry,unit){
  entry.selectedAdditionalEquipmentIds=[...new Set([...base,...existing,...optional])].filter(id=>validIds.has(id));
  entry.selectedMagicItemIds=entry.selectedMagicItemIds.filter(id=>magic.some(x=>x.id===id));
  entry.selectedChaosMutationIds=entry.selectedChaosMutationIds.filter(id=>mutations.some(x=>x.id===id));
+ const exclusiveGroups=armyExclusiveEquipmentGroups(unit),exclusiveIds=new Set(exclusiveGroups.flatMap(group=>group.options.filter(option=>option.item).map(option=>option.id)));
+ if(!entry.exclusiveEquipmentChoices||typeof entry.exclusiveEquipmentChoices!=="object")entry.exclusiveEquipmentChoices={};
+ exclusiveGroups.forEach(group=>{
+  let chosen=group.options.find(option=>option.id===entry.exclusiveEquipmentChoices[group.id]);
+  if(!chosen){
+   const legacyValues=[
+    ...Object.values(entry.selectedEquipmentChoices||{}),
+    ...(entry.selectedOptionIds||[]),
+    ...(entry.selectedAdditionalEquipmentIds||[])
+   ];
+   chosen=group.options.find(option=>legacyValues.includes(option.id));
+  }
+  entry.exclusiveEquipmentChoices[group.id]=chosen?chosen.id:(group.required?"":"__none__");
+ });
+ entry.selectedOptionIds=(entry.selectedOptionIds||[]).filter(id=>!exclusiveIds.has(id));
+ entry.selectedAdditionalEquipmentIds=(entry.selectedAdditionalEquipmentIds||[]).filter(id=>!exclusiveIds.has(id));
+ Object.keys(entry.selectedEquipmentChoices||{}).forEach(key=>{
+  if(exclusiveIds.has(entry.selectedEquipmentChoices[key]))entry.selectedEquipmentChoices[key]="";
+ });
+ exclusiveGroups.forEach(group=>{
+  const chosen=group.options.find(option=>option.id===entry.exclusiveEquipmentChoices[group.id]);
+  if(chosen?.item)entry.selectedOptionIds.push(chosen.id);
+ });
 }
 function armyEntryChosenMagicItems(entry,unit){const list=armyMagicItemsForUnit(unit),ids=new Set(entry.selectedMagicItemIds||[]);return list.filter(x=>ids.has(x.id));}
 function armyEntryChosenMutations(entry,unit){const list=armyChaosMutationsForUnit(unit),ids=new Set(entry.selectedChaosMutationIds||[]);return list.filter(x=>ids.has(x.id));}
@@ -2769,6 +2877,11 @@ function armyCompositionValidationRows(army,armyList){
   rows.push({label,detail,level:ok?"ok":warning?"warning":"error"});
  };
  const entries=(army.entries||[]).map(entry=>({entry,unit:units.find(u=>u.id===entry.unitId)})).filter(x=>x.unit);
+ entries.forEach(({entry,unit})=>ensureArmyEntryProfileState(entry,unit));
+ entries.forEach(({entry,unit})=>armyExclusiveEquipmentGroups(unit).filter(group=>group.required).forEach(group=>{
+  const selected=entry.exclusiveEquipmentChoices?.[group.id];
+  if(!selected||selected==="__none__")add(unit.name+" equipment","Choose one option for "+group.label+".",false,false);
+ }));
  const points=Math.max(0,parsePointCost(army.pointsLimit));
  const total=armyTotal(army);
  const format=army.compositionFormat||"Open War";
@@ -3055,21 +3168,23 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    if(!unit)return '<div class="item"><div class="item-head"><strong>Missing unit</strong><button class="danger" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">Remove</button></div></div>';
    ensureArmyEntryProfileState(entry,unit);
    const profile=normalizeUnit(unit),gear=armyProfileEquipmentItems(unit),choices=entry.selectedEquipmentChoices||{};
-   const starting=gear.filter(x=>x.included),optional=gear.filter(x=>!x.included);
-   const byGroup=(items,group)=>items.filter(x=>armyEquipmentGroup(x)===group);
-   const weapon=byGroup(optional,"Weapons"),ranged=byGroup(optional,"Ranged Weapons"),armour=byGroup(optional,"Armour"),additional=byGroup(optional,"Options");
+   const exclusiveGroups=armyExclusiveEquipmentGroups(unit);
+   const exclusiveOptionIds=new Set(exclusiveGroups.flatMap(group=>group.options.filter(option=>option.item).map(option=>option.id)));
+   const excludedStartingIds=armyEntryExcludedStartingEquipmentIds(entry,unit);
+   const starting=gear.filter(x=>x.included&&!excludedStartingIds.has(x.id)),optional=gear.filter(x=>!x.included&&!exclusiveOptionIds.has(x.id));
+   const byGroup=(items,group)=>items.filter(x=>armyEquipmentGroup(x)===group&&!exclusiveOptionIds.has(x.id));
    const baseWeapons=byGroup(starting,"Weapons"),baseRanged=byGroup(starting,"Ranged Weapons"),baseArmour=byGroup(starting,"Armour");
    const weaponsHtml=renderArmyEntryRadioGroup(entry,"Weapons","Weapons",weapon,choices.Weapons,false,baseWeapons);
    const rangedHtml=renderArmyEntryRadioGroup(entry,"Ranged Weapons","Missile Weapons",ranged,choices["Ranged Weapons"],false,baseRanged);
    const armourHtml=renderArmyEntryRadioGroup(entry,"Armour","Armour",armour,choices.Armour,!baseArmour.length,baseArmour);
    const additionalHtml=additional.length?'<div class="army-profile-optional-group"><h5>Options:</h5><div class="army-profile-control-list">'+additional.map(x=>{const checked=(entry.selectedAdditionalEquipmentIds||[]).includes(x.id);return '<label class="army-profile-control"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleArmyEntryAdditionalEquipment(&quot;'+esc(entry.id)+'&quot;,&quot;'+esc(x.id)+'&quot;,this.checked)"><span>'+esc(x.name)+'</span><em class="army-profile-cost">'+parsePointCost(x.cost)+' pts</em></label>';}).join("")+'</div></div>':"";
-   const startingHtml=starting.length?'<div class="army-profile-equipment-list">'+starting.map(x=>esc(x.name)).join(", ")+'</div>':'<div class="army-profile-empty">No starting equipment.</div>';
+   const startingHtml=starting.length?'<div class="army-profile-equipment-list">'+starting.map(x=>esc(x.name==="Shield"&&String(unit.sourceKey||"").endsWith(":primal-warherd")?"Shield (Ungors)":x.name)).join(", ")+'</div>':'<div class="army-profile-empty">No starting equipment.</div>';
    const custom=profile.customEquipment||[],customHtml=custom.length?renderUnitCustomEquipment(custom):"";
    const equipmentHtml='<section class="army-unit-profile-section"><h4>Equipment:</h4>'+startingHtml+customHtml+'</section>';
    const magicHtml=renderArmyEntrySpecialSection(entry,unit,"magicItems"),mutHtml=renderArmyEntrySpecialSection(entry,unit,"chaosMutations");
-   const wizardHtml=renderArmyWizardLevelControl(entry,unit);
-   const hasOptional=!!(optional.length||magicHtml||mutHtml);
-   const optionalHtml=(hasOptional||wizardHtml)?'<section class="army-unit-profile-section army-profile-optional"><h4>Optional</h4>'+wizardHtml+weaponsHtml+rangedHtml+armourHtml+additionalHtml+magicHtml+mutHtml+'</section>':"";
+   const wizardHtml=renderArmyWizardLevelControl(entry,unit),exclusiveHtml=renderArmyExclusiveEquipmentGroups(entry,exclusiveGroups);
+   const hasOptional=!!(optional.length||magicHtml||mutHtml||exclusiveHtml);
+   const optionalHtml=(hasOptional||wizardHtml)?'<section class="army-unit-profile-section army-profile-optional"><h4>Optional</h4>'+wizardHtml+exclusiveHtml+weaponsHtml+rangedHtml+armourHtml+additionalHtml+magicHtml+mutHtml+'</section>':"";
    const keys=["M","WS","BS","S","T","W","I","A","Ld"],statHead=keys.map(x=>'<th>'+x+'</th>').join(""),statBody=keys.map(x=>'<td>'+esc((profile.stats||{})[x]||"-")+'</td>').join("");
    const modelCount=armyEntryModelCount(entry,unit),modelBounds=armyUnitModelCountBounds(unit);
    const points=armyEntryProfileCost(entry),hero=String(unit.category||"").toLowerCase()==="hero";
