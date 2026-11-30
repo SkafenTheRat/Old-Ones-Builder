@@ -324,6 +324,12 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-lore-body{padding:9px;display:grid;gap:6px}
 .spell-entry{display:flex;align-items:center;gap:10px;padding:8px 9px;background:#28221d;border:1px solid #403329;border-radius:5px;min-width:0}
 .spell-entry-name{min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--text);line-height:1.35}
+.spell-detail-link{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.spell-detail-link:hover{color:#fff}
+.spell-profile-note{margin:0 0 9px;font-size:12px}
+.spell-detail-frame{display:block;width:100%;height:min(66vh,680px);min-height:420px;border:1px solid #55432e;border-radius:5px;background:#fff}
+.spell-detail-fallback{font-size:12px;margin:9px 0 0}
+.spell-detail-fallback a{color:var(--gold)}
 .spell-entry-label{flex:0 0 auto;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
 .spell-lore-group[open]{border-color:#80673e}
 @media(max-width:850px){.spell-catalogue-list{grid-template-columns:1fr}}
@@ -4426,6 +4432,18 @@ const SPELL_LORE_DATA = [
  {name:"Lore of Yang",slug:"lore-of-yang",spells:[["Constellation of the Dragon","Signature"],["Great Bastion","Signature"],["Might of Heaven & Earth","Signature"]]},
  {name:"Lore of Yin",slug:"lore-of-yin",spells:[["Spirits of Wind & Shadow","Signature"],["Accursed Mirror","Signature"],["Ancestral Warriors","Signature"]]}
 ];
+document.addEventListener("click",function(event){
+ const spellLink=event.target.closest(".spell-detail-link");
+ if(!spellLink)return;
+ event.preventDefault();
+ const name=spellLink.dataset.spellName||spellLink.textContent.trim();
+ const url=spellLink.dataset.spellUrl||spellLink.href;
+ if(typeof pushCurrentModal==="function")pushCurrentModal();
+ document.getElementById("mTitle").textContent=name;
+ document.getElementById("mBody").innerHTML='<p class="muted spell-profile-note">Spell Type, Range and Casting Value appear at the top of the official rules entry, followed by its full effect.</p><iframe class="spell-detail-frame" src="'+esc(url)+'" title="'+esc(name)+' — spell rules" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="spell-detail-fallback"><a href="'+esc(url)+'" target="_blank" rel="noopener">Open this spell directly in TOW Index</a></p>';
+ overlay.classList.remove("hidden");
+});
+
 function renderSpellCatalogue(){
  const list=document.getElementById("spellsCatalogueList");
  const search=document.getElementById("spellsSearch");
@@ -4449,7 +4467,9 @@ function renderSpellCatalogue(){
   html+='<div class="spell-lore-body">';
   matches.forEach(function(spell){
    const label=spell[1]==="Signature"?"Signature Spell":"Spell "+spell[1];
-   html+='<div class="spell-entry"><span class="spell-entry-name">'+esc(spell[0])+'</span><span class="spell-entry-label">'+esc(label)+'</span></div>';
+   const spellSlug=spell[0].normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[’\x27]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+   const spellUrl="https://tow.whfb.app/spell/"+spellSlug;
+   html+='<div class="spell-entry"><a class="spell-entry-name spell-detail-link" href="'+spellUrl+'" data-spell-name="'+esc(spell[0])+'" data-spell-url="'+spellUrl+'">'+esc(spell[0])+'</a><span class="spell-entry-label">'+esc(label)+'</span></div>';
   });
   html+='</div></details>';
  });
