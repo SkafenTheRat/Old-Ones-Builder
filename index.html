@@ -91,10 +91,16 @@ margin:18px 0 10px; padding:0 0 7px;
 border-bottom:1px solid var(--line);
 }
 .unit-category-group:first-child .unit-category-heading { margin-top:4px; }
-.army-unit-profile{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;color:var(--text);margin:0 0 14px;padding:0 10px 12px;box-shadow:0 2px 9px rgba(0,0,0,.24)}
-.army-unit-profile-header{position:relative;display:flex;justify-content:center;align-items:center;min-height:58px;padding:7px 42px;text-align:center;border-bottom:1px solid var(--line)}
+.army-unit-profile-wrap{position:relative;margin:0 0 14px}
+.army-unit-profile{display:block;background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;color:var(--text);margin:0;padding:0 10px 12px;box-shadow:0 2px 9px rgba(0,0,0,.24)}
+.army-unit-profile-header{position:relative;display:flex;justify-content:center;align-items:center;min-height:58px;padding:7px 42px;text-align:center;border-bottom:1px solid var(--line);list-style:none;cursor:pointer;user-select:none}
+.army-unit-profile-header::-webkit-details-marker{display:none}
+.army-unit-profile-header::marker{content:""}
 .army-unit-profile-title{font-size:19px;font-weight:700;line-height:1.15;color:var(--gold)}.army-unit-profile-points{font-size:13px;margin-top:3px;color:var(--muted)}
-.army-unit-profile-close{position:absolute;left:0;top:7px;width:30px;height:30px;padding:0;background:transparent;border:0;color:var(--gold);font-size:23px;line-height:1}
+.army-unit-profile-close{position:absolute;left:8px;top:9px;z-index:2;width:30px;height:30px;padding:0;background:transparent;border:0;color:var(--gold);font-size:23px;line-height:1}
+.army-unit-profile-toggle{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:21px;line-height:1;transition:transform .15s ease}
+.army-unit-profile[open] .army-unit-profile-toggle{transform:translateY(-50%) rotate(180deg)}
+.army-unit-profile-body{padding-top:1px}
 .army-unit-profile-qty{position:absolute;right:0;top:10px;width:56px}.army-unit-profile-qty input{padding:5px;text-align:center;background:var(--panel2);color:var(--text);border-color:var(--line)}
 .army-unit-note{margin:8px 0;font-size:13px;font-style:italic;color:var(--muted)}
 .army-unit-stats{width:auto;max-width:100%;border-collapse:collapse;margin:8px 0 13px}
@@ -3010,12 +3016,12 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const customRulesHtml=(profile.customRules||[]).length?'<div class="army-profile-custom-rules"><h5>Custom Special Rules:</h5>'+(profile.customRules||[]).map(x=>'<div><strong>'+esc(x.name)+'</strong>'+(x.desc?': '+esc(x.desc):'')+'</div>').join("")+'</div>':"";
    const rulesHtml='<section class="army-unit-profile-section army-profile-rules">'+customRulesHtml+'<h4>Special Rules:</h4>'+(rules.length?rules.join(", "):'<span class="army-profile-empty">No special rules.</span>')+'</section>';
    const desc=String(unit.desc||"").trim(),note=desc&&!/(magic items?|chaos mutations?).*up to\\s*\\d+/i.test(desc)?'<p class="army-unit-note">'+esc(desc)+'</p>':"";
-   let html='<article class="army-unit-profile"><header class="army-unit-profile-header"><button type="button" class="army-unit-profile-close" title="Remove unit from army" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">×</button><div><div class="army-unit-profile-title">'+esc(unit.name)+'</div><div class="army-unit-profile-points"><span id="entryCost-'+esc(entry.id)+'">'+points+'</span> pts</div></div></header>';
+   let html='<div class="army-unit-profile-wrap"><button type="button" class="army-unit-profile-close" title="Remove unit from army" aria-label="Remove '+esc(unit.name)+' from army" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">×</button><details class="army-unit-profile"><summary class="army-unit-profile-header"><div><div class="army-unit-profile-title">'+esc(unit.name)+'</div><div class="army-unit-profile-points"><span id="entryCost-'+esc(entry.id)+'">'+points+'</span> pts</div></div><span class="army-unit-profile-toggle" aria-hidden="true">⌄</span></summary><div class="army-unit-profile-body">';
    html+=note+'<table class="army-unit-stats"><thead><tr><th>Model</th>'+statHead+'</tr></thead><tbody><tr><td>'+esc(unit.name)+'</td>'+statBody+'</tr></tbody></table>';
    if(unit.isNamedCharacter)html+='<div class="muted" style="margin:-5px 0 8px"><b>Named Character</b></div>';
    if(unit.baseSize||unit.unitSize||unit.troopType)html+='<div class="muted" style="margin:-5px 0 8px">Base: '+esc(unit.baseSize||"—")+' · Unit Size: '+esc(unit.unitSize||"—")+' · '+esc(unit.troopType||"—")+'</div>';
    if(Array.isArray(unit.wizardLores)&&unit.wizardLores.length)html+='<div class="muted" style="margin:-5px 0 8px"><b>Wizard Lores:</b> '+unit.wizardLores.map(esc).join(", ")+'</div>';
-   html+=general+equipmentHtml+optionalHtml+rulesHtml+'</article>';
+   html+=general+equipmentHtml+optionalHtml+rulesHtml+'</div></details></div>';
    return html;
   }).join("");
   return '<section class="unit-category-group">'+(showGroupHeading?'<h3 class="unit-category-heading">'+esc(group.name)+'</h3>':'')+cards+'</section>';
