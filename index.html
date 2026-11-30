@@ -158,6 +158,12 @@ background:#25201c; border:1px solid #403329;
 padding:13px; border-radius:6px; margin-bottom:9px;
 }
 .item-head { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+ .army-list-item{cursor:pointer;transition:border-color .15s,background-color .15s}
+ .army-list-item:hover,.army-list-item:focus-visible{border-color:var(--gold);outline:none}
+ .army-list-item[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}
+ .army-list-item .item-head{pointer-events:none}
+ .army-list-item .item-head .actions,.army-list-item .item-head .actions button{pointer-events:auto}
+
 .item-head strong { color:var(--text); }
 .item small { color:var(--muted); }
 .magic-category-heading { color:var(--gold); margin:0 0 10px; font-size:16px; border-bottom:1px solid var(--line); padding-bottom:8px; }
@@ -2524,7 +2530,7 @@ const faction=factions.find(x=>x.id===a.factionId);
 const total=armyTotal(a);
 const limit=parsePointCost(a.pointsLimit);
 const active=a.id===selectedArmyId;
-return `<div class="item"><div class="item-head"><div><strong>${esc(a.name)}</strong><br><small>${esc(faction?.name||"No faction")} · <span data-army-total="${a.id}">${total}${limit?` / ${limit}`:""} pts · ${(a.entries||[]).length} entries</span></small></div><div class="actions"><button class="${active?"primary":""}" onclick="selectArmy('${a.id}')">${active?"Selected":"Open"}</button><button class="danger" onclick="deleteArmy('${a.id}')">Delete</button></div></div></div>`;
+return `<div class="item army-list-item" role="button" tabindex="0" aria-pressed="${active}" aria-label="Open army ${esc(a.name)}" onclick="selectArmy('${a.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectArmy('${a.id}')}"><div class="item-head"><div><strong>${esc(a.name)}</strong><br><small>${esc(faction?.name||"No faction")} · <span data-army-total="${a.id}">${total}${limit?` / ${limit}`:""} pts · ${(a.entries||[]).length} entries</span></small></div><div class="actions"><button type="button" class="danger" onclick="event.stopPropagation();deleteArmy('${a.id}')">Delete</button></div></div></div>`
 }).join("")||'<div class="empty">No armies yet.</div>';
 
 const army=armies.find(a=>a.id===selectedArmyId);
