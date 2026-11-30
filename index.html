@@ -198,7 +198,9 @@ color:var(--gold); font-size:12px;
 .wizard-lore-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:300px;overflow-y:auto;padding:2px 5px 2px 2px}
 .wizard-lore-option{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;background:#25201c;border:1px solid #403329;border-radius:5px;color:var(--text);font-size:13px;cursor:pointer}
 .wizard-lore-option:has(input:checked){border-color:var(--gold);background:#493820}
-.wizard-lore-option span{min-width:0;overflow-wrap:anywhere}
+.wizard-lore-option span,.wizard-lore-link{min-width:0;overflow-wrap:anywhere}
+.wizard-lore-link{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px}
+.wizard-lore-link:hover{color:#fff}
 @media(max-width:520px){.wizard-lore-checklist{grid-template-columns:1fr}}
 .rule-option {
 background:#25201c; padding:10px; border-radius:5px;
@@ -1552,7 +1554,7 @@ return rules.concat(factionRules.filter(r=>r.factionId===factionId||selected.has
 function renderWizardLoreSelector(){
  const list=document.getElementById("selectedWizardLores");
  const loreData=typeof SPELL_LORE_DATA!=="undefined"?SPELL_LORE_DATA:[];
- if(list)list.innerHTML=loreData.map(lore=>'<label class="wizard-lore-option"><input type="checkbox" '+(pendingWizardLores.includes(lore.name)?'checked':'')+' onchange="toggleWizardLore(&quot;'+esc(lore.name)+'&quot;,this.checked)"><span>'+esc(lore.name)+'</span></label>').join("");
+ if(list)list.innerHTML=loreData.map(lore=>{const source="https://tow.whfb.app/the-lores-of-magic/"+lore.slug;return '<label class="wizard-lore-option"><input type="checkbox" '+(pendingWizardLores.includes(lore.name)?'checked':'')+' onchange="toggleWizardLore(&quot;'+esc(lore.name)+'&quot;,this.checked)"><a class="wizard-lore-link" href="'+source+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+esc(lore.name)+'</a></label>';}).join("");
 }
 function toggleWizardLore(name,checked){
  if(checked){
