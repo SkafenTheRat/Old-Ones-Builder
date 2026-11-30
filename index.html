@@ -3738,7 +3738,8 @@ function findNamed(list,name){
 }
 function openMagicItemModal(idOrName){
  const all=[...magicItems,...factionMagicItems];
- const item=all.find(x=>x.id===idOrName)||findNamed(all,idOrName);
+ const unitItems=units.flatMap(u=>unitItemList(u,"magicItems","magic item").map((x,i)=>({...x,id:x.id||"unit_magic_"+i,type:x.type||"Magic Item",points:parsePointCost(x.points??x.cost)})));
+ const item=all.find(x=>x.id===idOrName)||findNamed(all,idOrName)||unitItems.find(x=>x.id===idOrName)||findNamed(unitItems,idOrName);
  if(!item)return;
  document.getElementById("mTitle").textContent=item.name;
  const points=item.points==null?"No points value listed":esc(item.points)+" pts";
