@@ -264,6 +264,14 @@ input[type="checkbox"]:disabled { opacity:.5; cursor:not-allowed; }
 .composition-error .composition-icon,.composition-error{color:#df8779}
 .army-composition-sources{margin:9px 0 0;padding-top:8px;border-top:1px solid #493b2d;font-size:11px}
 .army-composition-sources a{color:var(--gold);text-decoration:underline dotted}
+.army-unit-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.army-unit-picker-card{display:flex;align-items:end;gap:8px;min-width:0;padding:10px;background:#211c18;border:1px solid var(--line);border-radius:6px}
+.army-unit-picker-card .field{flex:1;min-width:0;margin:0}
+.army-unit-picker-card button{flex:0 0 auto;min-width:80px;padding:9px 10px}
+.army-unit-picker-card select{width:100%;min-width:0}
+@media(min-width:1100px){.army-unit-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.army-unit-picker-grid{grid-template-columns:1fr}.army-unit-picker-card button{min-width:92px}}
+
 
 .install-banner {
 position:fixed; left:16px; right:16px; bottom:16px; z-index:1100;
@@ -2875,14 +2883,22 @@ selectedArmyId=id;
 renderArmies();
 }
 
-function addArmyEntry() {
+function addArmyEntry(category) {
 const army=armies.find(a=>a.id===selectedArmyId);
-if(!army) return;
-const unitId=document.getElementById("armyUnit").value;
-if(!unitId) { alert("Select a unit."); return; }
+if(!army)return;
+const validCategories=["Characters","Core","Special","Rare","Mercenaries"];
+if(!validCategories.includes(category)){alert("Choose a valid unit category.");return;}
+const selectId="armyUnit"+category.replace(/[^a-z0-9]/gi,"");
+const select=document.getElementById(selectId);
+const unitId=select?.value||"";
+if(!unitId){alert("Select a unit from "+category+".");return;}
 const unit=units.find(x=>x.id===unitId);
+if(!unit||!unitAllowedInArmyList(unit,army,armiesOfInfamy.find(x=>x.id===army.armyOfInfamyId))||armyCompositionCategory(unit)!==category){
+ alert("This unit is not available in the "+category+" category for the selected army list.");
+ return;
+}
 const entry={id:uid(),unitId,selectedOptionIds:[],selectedMagicItemIds:[],selectedChaosMutationIds:[],isGeneral:false};
-if(unit)ensureArmyEntryProfileState(entry,unit);
+ensureArmyEntryProfileState(entry,unit);
 army.entries.push(entry);
 save();
 renderArmies();
@@ -3019,10 +3035,13 @@ const factionUnits=units.filter(u=>unitAllowedInArmyList(u,army,infamy));
 const ownFactionUnits=factionUnits.filter(u=>u.factionId===army.factionId);
 const mercenaryUnits=factionUnits.filter(isMercenaryUnit);
 const unitOption=u=>'<option value="'+esc(u.id)+'">'+esc(u.name)+' · '+(parsePointCost(u.points)*armyUnitMinimumModels(u))+' pts ('+armyUnitMinimumModels(u)+' models min.)</option>';
-const unitOptions=[
-ownFactionUnits.length?renderUnitOptionGroups(ownFactionUnits,factions.find(f=>f.id===army.factionId)?.name||"Faction",unitOption):"",
-mercenaryUnits.length?renderUnitOptionGroups(mercenaryUnits,"Mercenaries",unitOption):""
-].join("")
+const pickerCategories=["Characters","Core","Special","Rare","Mercenaries"];
+const unitPickerHtml=pickerCategories.map(category=>{
+ const categoryUnits=category==="Mercenaries"?mercenaryUnits:ownFactionUnits.filter(unit=>armyCompositionCategory(unit)===category);
+ const selectId="armyUnit"+category.replace(/[^a-z0-9]/gi,"");
+ const options=categoryUnits.map(unitOption).join("");
+ return '<div class="army-unit-picker-card"><div class="field"><label for="'+selectId+'">'+esc(category)+'</label><select id="'+selectId+'" '+(!categoryUnits.length?'disabled':'')+'><option value="" selected disabled>'+(categoryUnits.length?'Select '+esc(category):'No '+esc(category)+' units available')+'</option>'+options+'</select></div><button type="button" class="primary" '+(!categoryUnits.length?'disabled':'')+' onclick="addArmyEntry(&quot;'+esc(category)+'&quot;)">Add '+esc(category==='Characters'?'Character':category==='Mercenaries'?'Mercenary':'Unit')+'</button></div>';
+}).join("");
 const total=armyTotal(army);
 const limit=parsePointCost(army.pointsLimit);
 const over=limit>0&&total>limit;
@@ -3034,12 +3053,8 @@ builder.innerHTML=`
 ${infamy?.rulesText?'<div class="notice">'+esc(infamy.rulesText)+'</div>':''}
 <div id="armyCost" class="notice${over?" over-limit":""}">${limit>0?`${total} / ${limit} pts${over?" · over the limit":""}`:`${total} pts · no points limit`}</div>
 ${renderArmyCompositionCheck(army,infamy)}
-<p class="muted">Choose units from ${esc(factionName)} or from the shared Mercenaries pool. Mercenary units can be added to any other faction's army.</p>
-<div class="grid" style="margin-top:14px">
-<div class="field"><label>Unit</label><select id="armyUnit"><option value="" disabled selected hidden>Select unit</option>${unitOptions}</select></div>
-
-</div>
-<div class="actions"><button class="primary" onclick="addArmyEntry()">Add to Army</button></div>
+<p class="muted">Choose a unit from the matching category. Mercenaries are available in their own field.</p>
+<div class="army-unit-picker-grid">${unitPickerHtml}</div>
 <div style="margin-top:14px">
 ${renderArmyEntriesByCategory(army.entries||[])}
 </div>`;
