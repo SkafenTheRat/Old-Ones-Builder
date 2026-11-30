@@ -2885,15 +2885,9 @@ function armyCompositionValidationRows(army,armyList){
  return rows;
 }
 function renderArmyCompositionCheck(army,armyList){
- const rows=armyCompositionValidationRows(army,armyList);
- const format=army.compositionFormat||"Open War";
- const errors=rows.filter(x=>x.level==="error").length,warnings=rows.filter(x=>x.level==="warning").length;
- const status=errors?"Issues found":warnings?"Incomplete / needs review":"All checked requirements met";
- const links=[];
- if(format==="Open War"||format==="Battle March"||format==="Grand Melee + Combined Arms"||format==="Grand Melee")links.push('<a href="https://tow.whfb.app/matched-play/'+(format==="Grand Melee"||format==="Grand Melee + Combined Arms"?"grand-melee":"open-war")+'" target="_blank" rel="noopener">TOW composition rules</a>');
- if(format==="Combined Arms"||format==="Grand Melee + Combined Arms")links.push('<a href="https://tow.whfb.app/matched-play/combined-arms" target="_blank" rel="noopener">Combined Arms rules</a>');
- if(format==="Battle March")links.push('<a href="https://tow.whfb.app/warhammer-armies/mustering-a-battle-march-arcane-journal-the-war-of-settras-fury" target="_blank" rel="noopener">Battle March rules</a>');
- return '<div class="army-composition-check"><div class="army-composition-heading"><strong>Army Composition Check</strong><span class="'+(errors?"composition-error":warnings?"composition-warning":"composition-ok")+'">'+status+'</span></div><div class="army-composition-rows">'+rows.map(row=>'<div class="army-composition-row '+(row.level==="ok"?"composition-ok":row.level==="warning"?"composition-warning":"composition-error")+'"><span class="composition-icon">'+(row.level==="ok"?"✓":row.level==="warning"?"!":"×")+'</span><div><strong>'+esc(row.label)+'</strong><small>'+esc(row.detail)+'</small></div></div>').join("")+'</div><p class="army-composition-sources">'+links.join(" · ")+'</p></div>';
+ const errors=armyCompositionValidationRows(army,armyList).filter(row=>row.level==="error");
+ if(!errors.length)return "";
+ return '<div class="army-composition-check army-composition-errors"><div class="army-composition-rows">'+errors.map(row=>'<div class="army-composition-row composition-error"><span class="composition-icon">×</span><div><strong>'+esc(row.label)+'</strong><small>'+esc(row.detail)+'</small></div></div>').join("")+'</div></div>';
 }
 
 function addArmy() {
