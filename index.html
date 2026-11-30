@@ -91,34 +91,34 @@ margin:18px 0 10px; padding:0 0 7px;
 border-bottom:1px solid var(--line);
 }
 .unit-category-group:first-child .unit-category-heading { margin-top:4px; }
-.army-unit-profile{background:linear-gradient(145deg,#4b4b4b,#393939);border:1px solid #252525;border-radius:3px;color:#f3f3f3;margin:0 0 14px;padding:0 10px 12px;box-shadow:0 2px 7px rgba(0,0,0,.22)}
-.army-unit-profile-header{position:relative;display:flex;justify-content:center;align-items:center;min-height:58px;padding:7px 72px;text-align:center;border-bottom:1px solid rgba(0,0,0,.35)}
-.army-unit-profile-title{font-size:19px;font-weight:700;line-height:1.15}.army-unit-profile-points{font-size:13px;margin-top:3px;color:#f0f0f0}
-.army-unit-profile-close{position:absolute;left:0;top:7px;width:30px;height:30px;padding:0;background:transparent;border:0;color:#f2f2f2;font-size:23px;line-height:1}
-.army-unit-profile-qty{position:absolute;right:0;top:10px;width:56px}.army-unit-profile-qty input{padding:5px;text-align:center;background:#292929;color:#fff;border-color:#666}
-.army-unit-note{margin:8px 0;font-size:13px;font-style:italic;color:#f0f0f0}
+.army-unit-profile{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;color:var(--text);margin:0 0 14px;padding:0 10px 12px;box-shadow:0 2px 9px rgba(0,0,0,.24)}
+.army-unit-profile-header{position:relative;display:flex;justify-content:center;align-items:center;min-height:58px;padding:7px 42px;text-align:center;border-bottom:1px solid var(--line)}
+.army-unit-profile-title{font-size:19px;font-weight:700;line-height:1.15;color:var(--gold)}.army-unit-profile-points{font-size:13px;margin-top:3px;color:var(--muted)}
+.army-unit-profile-close{position:absolute;left:0;top:7px;width:30px;height:30px;padding:0;background:transparent;border:0;color:var(--gold);font-size:23px;line-height:1}
+.army-unit-profile-qty{position:absolute;right:0;top:10px;width:56px}.army-unit-profile-qty input{padding:5px;text-align:center;background:var(--panel2);color:var(--text);border-color:var(--line)}
+.army-unit-note{margin:8px 0;font-size:13px;font-style:italic;color:var(--muted)}
 .army-unit-stats{width:auto;max-width:100%;border-collapse:collapse;margin:8px 0 13px}
-.army-unit-stats th{color:#f2f2f2;font-size:12px;font-style:italic;font-weight:700;padding:3px 5px;text-align:center}
-.army-unit-stats td{background:#222;color:#fff;border:1px solid #111;font-size:13px;padding:3px 5px;text-align:center}
+.army-unit-stats th{color:var(--gold);font-size:12px;font-style:italic;font-weight:700;padding:3px 5px;text-align:center}
+.army-unit-stats td{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:13px;padding:3px 5px;text-align:center}
 .army-unit-stats th:first-child,.army-unit-stats td:first-child{text-align:left}
-.army-unit-profile-section{margin:0 -10px;padding:9px 10px;border-top:1px solid rgba(0,0,0,.38)}
-.army-unit-profile-section h4{color:#fff;font-size:14px;margin:0 0 7px}
-.army-profile-control-list{display:grid;gap:4px}.army-profile-equipment-list{font-size:13px;line-height:1.55}.army-profile-optional-group{margin:7px 0 10px}.army-profile-optional-group h5{color:#eee;font-size:13px;margin:0 0 5px;font-weight:700}.army-profile-optional .army-profile-accordion{margin:0}.army-profile-optional .army-profile-accordion+.army-profile-accordion{margin-top:5px}
+.army-unit-profile-section{margin:0 -10px;padding:9px 10px;border-top:1px solid var(--line)}
+.army-unit-profile-section h4{color:var(--gold);font-size:14px;margin:0 0 7px}
+.army-profile-control-list{display:grid;gap:4px}.army-profile-equipment-list{font-size:13px;line-height:1.55}.army-profile-optional-group{margin:7px 0 10px}.army-profile-optional-group h5{color:var(--gold);font-size:13px;margin:0 0 5px;font-weight:700}.army-profile-optional .army-profile-accordion{margin:0 -10px;border-top:1px solid var(--line)}.army-profile-optional .army-profile-accordion+.army-profile-accordion{margin-top:5px}
 .army-profile-control{display:flex;align-items:center;gap:8px;min-height:30px;font-size:13px;line-height:1.25;cursor:pointer}
-.army-profile-control input{width:auto;margin:0;accent-color:#c6a15b;flex:0 0 auto}
-.army-profile-control .army-profile-cost{margin-left:auto;color:#fff;font-style:italic;white-space:nowrap}
-.army-profile-general{display:flex;align-items:center;gap:8px;padding:5px 0 8px;font-size:13px}.army-profile-general input{width:auto;margin:0;accent-color:#c6a15b}
+.army-profile-control input{width:auto;margin:0;accent-color:var(--gold);flex:0 0 auto}
+.army-profile-control .army-profile-cost{margin-left:auto;color:var(--muted);font-style:italic;white-space:nowrap}
+.army-profile-general{display:flex;align-items:center;gap:8px;padding:5px 0 8px;font-size:13px}.army-profile-general input{width:auto;margin:0;accent-color:var(--gold)}
 .army-profile-accordion{margin:0 -10px;border-top:1px solid rgba(0,0,0,.4)}
-.army-profile-accordion summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 10px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
-.army-profile-accordion summary::-webkit-details-marker{display:none}.army-profile-accordion summary::after{content:"＋";margin-left:7px;color:#ddd}.army-profile-accordion[open] summary::after{content:"−"}
-.army-profile-accordion .army-profile-limit{margin-left:auto;font-style:italic;font-weight:400;white-space:nowrap}
+.army-profile-accordion summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 10px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:var(--text)}
+.army-profile-accordion summary::-webkit-details-marker{display:none}.army-profile-accordion summary::after{content:"＋";margin-left:7px;color:var(--gold)}.army-profile-accordion[open] summary::after{content:"−"}
+.army-profile-accordion .army-profile-limit{margin-left:auto;font-style:italic;font-weight:400;white-space:nowrap;color:var(--muted)}
 .army-profile-accordion-body{padding:0 10px 11px}
 .army-profile-add-row{display:flex;gap:7px;align-items:center;margin:3px 0 8px}
-.army-profile-add-row select{min-width:0;padding:7px;background:#292929;color:#fff;border-color:#666}
+.army-profile-add-row select{min-width:0;padding:7px;background:var(--panel2);color:var(--text);border-color:var(--line)}
 .army-profile-add-row button,.army-profile-selected button{padding:6px 9px;white-space:nowrap}
-.army-profile-selected{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.2);font-size:12px}
-.army-profile-selected span:first-child{min-width:0}.army-profile-selected .army-profile-cost{margin-left:auto;white-space:nowrap;font-style:italic}
-.army-profile-empty{font-size:12px;color:#ddd;font-style:italic}.army-profile-rules{padding:10px 0 2px;font-size:13px;line-height:1.55}.army-profile-custom-rules{margin:0 0 9px;font-size:13px;line-height:1.5}.army-profile-custom-rules h5{margin:0 0 5px;color:#eee;font-size:13px}.army-profile-custom-rules>div{margin:2px 0}.army-profile-rules a{text-decoration:underline}
+.army-profile-selected{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.army-profile-selected .magiclink{min-width:0;color:var(--gold);text-decoration:underline dotted;cursor:pointer}.army-profile-selected .army-profile-cost{margin-left:auto;white-space:nowrap;font-style:italic;color:var(--muted)}
+.army-profile-empty{font-size:12px;color:var(--muted);font-style:italic}.army-profile-rules{padding:10px 0 2px;font-size:13px;line-height:1.55}.army-profile-custom-rules{margin:0 0 9px;font-size:13px;line-height:1.5}.army-profile-custom-rules h5{margin:0 0 5px;color:#eee;font-size:13px}.army-profile-custom-rules>div{margin:2px 0}.army-profile-rules a{text-decoration:underline}
 @media(max-width:560px){.army-unit-profile{padding-left:8px;padding-right:8px}.army-unit-profile-header{padding-left:40px;padding-right:54px}.army-unit-profile-title{font-size:17px}.army-unit-stats th,.army-unit-stats td{padding:3px 4px;font-size:11px}.army-unit-profile-section h4{font-size:13px}}
 
 h2 {
@@ -2318,7 +2318,7 @@ function renderArmyEntrySpecialSection(entry,unit,kind){
  const used=selected.reduce((sum,x)=>sum+parsePointCost(x.points),0);if(!cap&&!selected.length)return "";
  const selectId="army-"+kind+"-"+entry.id,chosen=new Set(selected.map(x=>String(x.id)));
  const options=list.filter(x=>!chosen.has(String(x.id))).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+parsePointCost(x.points)+' pts</option>').join("");
- const chosenHtml=selected.map(x=>'<div class="army-profile-selected"><span>'+esc(x.name)+'</span><span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" class="danger" onclick="removeArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">Remove</button></div>').join("");
+ const chosenHtml=selected.map(x=>'<div class="army-profile-selected"><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a><span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" class="danger" onclick="removeArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">Remove</button></div>').join("");
  return '<details class="army-profile-accordion"><summary><strong>'+label+'</strong><span class="army-profile-limit">'+used+' / '+cap+' pts</span></summary><div class="army-profile-accordion-body"><div class="army-profile-add-row"><select id="'+esc(selectId)+'"><option value="" disabled selected>Select '+(magic?"a magic item":"a mutation")+'</option>'+options+'</select><button type="button" onclick="addArmyEntrySpecialItem(&quot;'+esc(entry.id)+'&quot;,&quot;'+kind+'&quot;,&quot;'+esc(selectId)+'&quot;)" '+(!options?"disabled":"")+'>Add</button></div>'+(chosenHtml||'<p class="army-profile-empty">No '+label.toLowerCase()+' selected.</p>')+'</div></details>';
 }
 function renderArmyEntryRadioGroup(entry,group,label,items,selectedId,allowNone,baseItems=[]){
