@@ -342,9 +342,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-stat strong{display:block;color:var(--gold);font-size:14px;overflow-wrap:anywhere}
 .spell-effect h4{margin:8px 0 6px}
 .spell-effect p{margin:0;line-height:1.55}
-.spell-source-link{margin:16px 0 0;padding-top:10px;border-top:1px solid #493b2d;font-size:12px}
-.spell-source-link a{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px}
-.spell-source-link a:hover{color:#fff}
+
 @media(max-width:520px){.spell-stats-row{gap:5px}.spell-stats-row.has-template{grid-template-columns:repeat(2,minmax(0,1fr))}.spell-stat{padding:8px 6px}.spell-stat strong{font-size:12px}.spell-stat span{font-size:9px}}
 .spell-entry-label{flex:0 0 auto;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
 .spell-lore-group[open]{border-color:#80673e}
@@ -4492,7 +4490,7 @@ document.addEventListener("click",function(event){
   body='<div class="spell-stats-row'+(template?' has-template':'')+'"><div class="spell-stat"><span>Type</span><strong>'+esc(detail[0])+'</strong></div><div class="spell-stat"><span>Range</span><strong>'+esc(detail[2])+'</strong></div><div class="spell-stat"><span>Casting Value</span><strong>'+esc(detail[1])+'</strong></div>'+(template?'<div class="spell-stat"><span>Template</span><strong>'+esc(template)+'</strong></div>':"")+'</div>'+(movement?'<p class="spell-vortex-movement"><strong>Movement:</strong> '+esc(movement)+'</p>':"")+'<div class="spell-effect"><h4>Effect</h4><p>'+esc(detail[3])+'</p></div>'; }else{
   body='<p class="muted">Spell details are not available in the local catalogue yet.</p>';
  }
- body+='<p class="spell-source-link"><a href="'+esc(url)+'" target="_blank" rel="noopener">Open full spell entry in TOW Index</a></p>';
+
  document.getElementById("mBody").innerHTML=body;
  overlay.classList.remove("hidden");
 });
