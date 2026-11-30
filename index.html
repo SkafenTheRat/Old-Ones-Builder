@@ -1959,7 +1959,7 @@ return `
 <div class="muted"><b>Base Size:</b> ${esc(u.baseSize||"Not set")}</div>
 <div class="muted"><b>Unit Size:</b> ${esc(u.unitSize||"Not set")}</div>
 <div class="muted"><b>Troop Type:</b> ${esc(u.troopType||"Not set")}</div>
-${Number(u.wizardLevel)>0?'<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>'+(Array.isArray(u.wizardLores)&&u.wizardLores.length?'<div class="muted"><b>Wizard Lores:</b> '+u.wizardLores.map(esc).join(", ")+'</div>':"'):""}
+${Number(u.wizardLevel)>0?('<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>')+(Array.isArray(u.wizardLores)&&u.wizardLores.length?'<div class="muted"><b>Wizard Lores:</b> '+u.wizardLores.map(esc).join(", ")+'</div>':""):""}
 <div class="muted"><b>Equipment:</b> ${(profileUnit.basicEquipmentIds||[]).map(id=>equipmentById(id)).filter(Boolean).map(e=>`<span class="tag">${esc(e.name)}</span>`).join("")||"—"}</div>
 ${(profileUnit.optionEquipment||[]).some(o=>equipmentById(o.id))?'<div class="muted" style="margin-top:6px"><b>Paid Options:</b> '+(profileUnit.optionEquipment||[]).map(o=>{
 const item=equipmentById(o.id);
