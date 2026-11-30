@@ -125,7 +125,7 @@ border-bottom:1px solid var(--line);
  .army-profile-magic-source>summary:after,.army-profile-magic-category>summary:after{content:"＋";margin-left:auto;color:var(--gold)}
  .army-profile-magic-source[open]>summary:after,.army-profile-magic-category[open]>summary:after{content:"−"}
  .army-profile-magic-source>summary{color:var(--gold);background:var(--panel2);font-size:13px}
- .army-profile-magic-source>summary span,.army-profile-magic-category>summary span{margin-left:auto;color:var(--muted);font-weight:400}
+ 
  .army-profile-magic-source-body{padding:7px;display:grid;gap:6px}
  .army-profile-magic-category{background:var(--panel2)}
  .army-profile-magic-category>summary{color:var(--text)}
@@ -2362,9 +2362,9 @@ function renderArmyMagicItemPicker(entry,list,chosen){
   const categories=typeNames.map(type=>{
    const items=available.filter(x=>String(x.type||"Other Magic Items")===type).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
    const rows=items.map(x=>'<div class="army-profile-magic-option"><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a><span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" onclick="addArmyEntrySpecialItemById(&quot;'+esc(entry.id)+'&quot;,&quot;magicItems&quot;,&quot;'+esc(x.id)+'&quot;)">Add</button></div>').join("");
-   return '<details class="army-profile-magic-category"><summary><strong>'+esc(armyMagicItemTypeLabel(type))+'</strong><span>'+items.length+'</span></summary><div class="army-profile-magic-category-body">'+rows+'</div></details>';
+   return '<details class="army-profile-magic-category"><summary><strong>'+esc(armyMagicItemTypeLabel(type))+'</strong></summary><div class="army-profile-magic-category-body">'+rows+'</div></details>';
   }).join("");
-  return '<details class="army-profile-magic-source" open><summary><strong>'+source.label+'</strong><span>'+available.length+' available</span></summary><div class="army-profile-magic-source-body">'+categories+'</div></details>';
+  return '<details class="army-profile-magic-source" open><summary><strong>'+source.label+'</strong></summary><div class="army-profile-magic-source-body">'+categories+'</div></details>';
  }).join("");
 }
 function renderArmyEntrySpecialSection(entry,unit,kind){
@@ -2680,7 +2680,7 @@ renderArmies();
 .modal-box h3{color:#c6a15b;margin-top:0;border-bottom:1px solid #493b2d;padding-bottom:8px}
 .modal-box h4{color:#c6a15b;margin:10px 0 4px}
 .modal-header{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 0 12px;padding:0 0 9px;border-bottom:1px solid #493b2d}
-.modal-header h3{min-width:0;margin:0;padding:0;border:0;text-align:center;line-height:1.2}
+.modal-header h3{min-width:0;margin:0;padding:0;border:0;text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,2.7vw,19px)}
 .modal-header .modal-close{justify-self:end;margin:0;padding:7px 12px}
 .modal-back{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid #8e744c;border-radius:5px;background:#30261c;color:#e7c783;font-size:23px;line-height:1;cursor:pointer}
 .modal-back:hover{background:#72552c;color:#fff}
