@@ -3000,12 +3000,12 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const custom=profile.customEquipment||[],customHtml=custom.length?renderUnitCustomEquipment(custom):"";
    const equipmentHtml='<section class="army-unit-profile-section"><h4>Equipment:</h4>'+startingHtml+customHtml+'</section>';
    const magicHtml=renderArmyEntrySpecialSection(entry,unit,"magicItems"),mutHtml=renderArmyEntrySpecialSection(entry,unit,"chaosMutations");
+   const wizardHtml=renderArmyWizardLevelControl(entry,unit);
    const hasOptional=!!(optional.length||magicHtml||mutHtml);
    const optionalHtml=(hasOptional||wizardHtml)?'<section class="army-unit-profile-section army-profile-optional"><h4>Optional</h4>'+wizardHtml+weaponsHtml+rangedHtml+armourHtml+additionalHtml+magicHtml+mutHtml+'</section>':"";
    const keys=["M","WS","BS","S","T","W","I","A","Ld"],statHead=keys.map(x=>'<th>'+x+'</th>').join(""),statBody=keys.map(x=>'<td>'+esc((profile.stats||{})[x]||"-")+'</td>').join("");
    const points=armyEntryUnitCost(entry),hero=String(unit.category||"").toLowerCase()==="hero";
    const general=hero?'<label class="army-profile-general"><input type="checkbox" '+(armyEntriesGeneral(armies.find(a=>a.id===selectedArmyId),entry.id)?'checked':'')+' onchange="setArmyEntryGeneral(&quot;'+esc(entry.id)+'&quot;,this.checked)"> General <em class="army-profile-cost">free</em></label>':"";
-   const wizardHtml=renderArmyWizardLevelControl(entry,unit);
    const rules=unitRuleDetails(profile).map(x=>'<a class="rlink" data-name="'+esc(x.label)+'">'+esc(x.label)+'</a>');
    const customRulesHtml=(profile.customRules||[]).length?'<div class="army-profile-custom-rules"><h5>Custom Special Rules:</h5>'+(profile.customRules||[]).map(x=>'<div><strong>'+esc(x.name)+'</strong>'+(x.desc?': '+esc(x.desc):'')+'</div>').join("")+'</div>':"";
    const rulesHtml='<section class="army-unit-profile-section army-profile-rules">'+customRulesHtml+'<h4>Special Rules:</h4>'+(rules.length?rules.join(", "):'<span class="army-profile-empty">No special rules.</span>')+'</section>';
