@@ -195,6 +195,11 @@ border:1px solid var(--line); border-radius:4px;
 color:var(--gold); font-size:12px;
 }
 .rule-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.wizard-lore-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:300px;overflow-y:auto;padding:2px 5px 2px 2px}
+.wizard-lore-option{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;background:#25201c;border:1px solid #403329;border-radius:5px;color:var(--text);font-size:13px;cursor:pointer}
+.wizard-lore-option:has(input:checked){border-color:var(--gold);background:#493820}
+.wizard-lore-option span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){.wizard-lore-checklist{grid-template-columns:1fr}}
 .rule-option {
 background:#25201c; padding:10px; border-radius:5px;
 border:1px solid #403329; font-size:13px; min-width:0;
@@ -431,12 +436,9 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 </div>
 <p class="muted">The selected starting level is included in the unit's base cost. Only upgrades above that level can be purchased; each higher level adds its own upgrade cost.</p>
 <div id="wizardLoreSection" class="hidden">
- <div class="grid" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
-  <div class="field"><label>Available Lores</label><select id="uWizardLoreChoice"><option value="">Select a Lore...</option></select></div>
-  <div class="field"><button type="button" onclick="addWizardLore()">Add Lore</button></div>
- </div>
- <div id="selectedWizardLores" class="list-scroll"></div>
- <p class="muted">Add every Lore this unit can use. You can select more than one.</p>
+ <div class="field"><label>Available Lores</label></div>
+ <div id="selectedWizardLores" class="wizard-lore-checklist"></div>
+ <p class="muted">Select all Lores this unit can use.</p>
 </div>
 <h3>Equipment</h3>
 <p class="muted">Included equipment is part of the unit and adds no points. Mark an item as a paid option to set its price — it is chosen later, when you build an army.</p>
@@ -1548,26 +1550,16 @@ return rules.concat(factionRules.filter(r=>r.factionId===factionId||selected.has
 }
 
 function renderWizardLoreSelector(){
- const select=document.getElementById("uWizardLoreChoice");
- if(select){
-  const current=select.value;
-  const loreData=typeof SPELL_LORE_DATA!=="undefined"?SPELL_LORE_DATA:[];
-  select.innerHTML='<option value="">Select a Lore...</option>'+loreData.map(lore=>'<option value="'+esc(lore.name)+'">'+esc(lore.name)+'</option>').join("");
-  if(current&&!pendingWizardLores.includes(current))select.value=current;
- }
  const list=document.getElementById("selectedWizardLores");
- if(list)list.innerHTML=pendingWizardLores.map(lore=>'<div class="item"><div class="item-head"><strong>'+esc(lore)+'</strong><button type="button" class="danger" onclick="removeWizardLore(&quot;'+esc(lore)+'&quot;)">Remove</button></div></div>').join("")||'<p class="muted">No Lores selected.</p>';
+ const loreData=typeof SPELL_LORE_DATA!=="undefined"?SPELL_LORE_DATA:[];
+ if(list)list.innerHTML=loreData.map(lore=>'<label class="wizard-lore-option"><input type="checkbox" '+(pendingWizardLores.includes(lore.name)?'checked':'')+' onchange="toggleWizardLore(&quot;'+esc(lore.name)+'&quot;,this.checked)"><span>'+esc(lore.name)+'</span></label>').join("");
 }
-function addWizardLore(){
- const select=document.getElementById("uWizardLoreChoice");
- const lore=select?.value||"";
- if(!lore)return;
- if(!pendingWizardLores.includes(lore))pendingWizardLores.push(lore);
- select.value="";
- renderWizardLoreSelector();
-}
-function removeWizardLore(name){
- pendingWizardLores=pendingWizardLores.filter(lore=>lore!==name);
+function toggleWizardLore(name,checked){
+ if(checked){
+  if(!pendingWizardLores.includes(name))pendingWizardLores.push(name);
+ }else{
+  pendingWizardLores=pendingWizardLores.filter(lore=>lore!==name);
+ }
  renderWizardLoreSelector();
 }
 function renderWizardUpgradeFields(){
