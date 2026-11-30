@@ -334,12 +334,16 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-detail-link{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .spell-detail-link:hover{color:#fff}
 .spell-stats-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.spell-stats-row.has-template{grid-template-columns:repeat(4,minmax(0,1fr))}
 .spell-stat{min-width:0;padding:10px;background:#28221d;border:1px solid #55432e;border-radius:5px}
 .spell-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
 .spell-stat strong{display:block;color:var(--gold);font-size:14px;overflow-wrap:anywhere}
 .spell-effect h4{margin:8px 0 6px}
 .spell-effect p{margin:0;line-height:1.55}
-@media(max-width:520px){.spell-stats-row{gap:5px}.spell-stat{padding:8px 6px}.spell-stat strong{font-size:12px}.spell-stat span{font-size:9px}}
+.spell-source-link{margin:16px 0 0;padding-top:10px;border-top:1px solid #493b2d;font-size:12px}
+.spell-source-link a{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px}
+.spell-source-link a:hover{color:#fff}
+@media(max-width:520px){.spell-stats-row{gap:5px}.spell-stats-row.has-template{grid-template-columns:repeat(2,minmax(0,1fr))}.spell-stat{padding:8px 6px}.spell-stat strong{font-size:12px}.spell-stat span{font-size:9px}}
 .spell-entry-label{flex:0 0 auto;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
 .spell-lore-group[open]{border-color:#80673e}
 @media(max-width:850px){.spell-catalogue-list{grid-template-columns:1fr}}
@@ -4474,14 +4478,19 @@ document.addEventListener("click",function(event){
  event.preventDefault();
  const name=spellLink.dataset.spellName||spellLink.textContent.trim();
  const lore=spellLink.dataset.spellLore||"";
+ const url=spellLink.href;
  if(typeof pushCurrentModal==="function")pushCurrentModal();
  const detail=SPELL_RULE_DETAILS[lore]?.[name];
+ const template=detail&&detail[0]==="Magical Vortex"?SPELL_VORTEX_TEMPLATE_SIZES[lore]?.[name]:"";
  document.getElementById("mTitle").textContent=name;
+ let body="";
  if(detail){
-  document.getElementById("mBody").innerHTML='<div class="spell-stats-row"><div class="spell-stat"><span>Type</span><strong>'+esc(detail[0])+'</strong></div><div class="spell-stat"><span>Range</span><strong>'+esc(detail[2])+'</strong></div><div class="spell-stat"><span>Casting Value</span><strong>'+esc(detail[1])+'</strong></div></div><div class="spell-effect"><h4>Effect</h4><p>'+esc(detail[3])+'</p></div>';
+  body='<div class="spell-stats-row'+(template?' has-template':'')+'"><div class="spell-stat"><span>Type</span><strong>'+esc(detail[0])+'</strong></div><div class="spell-stat"><span>Range</span><strong>'+esc(detail[2])+'</strong></div><div class="spell-stat"><span>Casting Value</span><strong>'+esc(detail[1])+'</strong></div>'+(template?'<div class="spell-stat"><span>Template</span><strong>'+esc(template)+'</strong></div>':"")+'</div><div class="spell-effect"><h4>Effect</h4><p>'+esc(detail[3])+'</p></div>';
  }else{
-  document.getElementById("mBody").innerHTML='<p class="muted">Spell details are not available in the local catalogue yet.</p>';
+  body='<p class="muted">Spell details are not available in the local catalogue yet.</p>';
  }
+ body+='<p class="spell-source-link"><a href="'+esc(url)+'" target="_blank" rel="noopener">Open full spell entry in TOW Index</a></p>';
+ document.getElementById("mBody").innerHTML=body;
  overlay.classList.remove("hidden");
 });
 
@@ -4676,6 +4685,26 @@ const SPELL_RULE_DETAILS = {
 "Accursed Mirror":["Hex","9+","15\"","Until the next Start of Turn, natural 1s To Hit by the target in Shooting or Combat inflict a Strength 3, AP -1 hit on its own unit."],
 "Ancestral Warriors":["Assailment","7+/11+","Combat","On 7+, the enemy unit suffers 2D3 Strength 2 hits; on 11+, 2D6 Strength 4 hits with AP -1 and Armour Bane (2)."]
 }
+};
+
+const SPELL_VORTEX_TEMPLATE_SIZES = {
+"Battle Magic":{"Pillar of Fire":'Small (3")'},
+"Daemonology":{"Vortex of Chaos":'Small (3")'},
+"Dark Magic":{"Phantasmagoria":'Small (3")'},
+"Elementalism":{"Summon Elemental Spirit":'Small (3")'},
+"High Magic":{"Tempest":'Small (3")'},
+"Illusion":{"Column of Crystal":'Large (5")'},
+"Necromancy":{"Spiritual Vortex":'Large (5")'},
+"Waaagh! Magic":{"Foot of Gork (or Mork)":'Large (5")'},
+"Lore of Athel Loren":{"Tree Singing":'Small (3") at 7+ / Large (5") at 9+'},
+"Lore of Daemons":{"Plague Wind":'Small (3")'},
+"Lore of Lustria":{"Monsoon":'Large (5")'},
+"Lore of Naggaroth":{"Black Horror":'Large (5")'},
+"Lore of Primal Magic":{"Primordial Gloom":'Small (3")',"'Neath The Shaden Wodespan":'Large (5")'},
+"Lore of the Horned Rat":{"Cloud of Corruption":'Small (3")'},
+"Lore of the Shadowlands":{"Vortex of Darkness":'Small (3")'},
+"Lore of the Wilds":{"Spiteful Torrent":'Small (3")'},
+"Lore of Troll Magic":{"Foetid Whirlpool":'Small (3")'}
 };
 
 function renderSpellCatalogue(){
