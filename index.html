@@ -333,10 +333,13 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-entry-name{min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--text);line-height:1.35}
 .spell-detail-link{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .spell-detail-link:hover{color:#fff}
-.spell-profile-note{margin:0 0 9px;font-size:12px}
-.spell-detail-frame{display:block;width:100%;height:min(66vh,680px);min-height:420px;border:1px solid #55432e;border-radius:5px;background:#fff}
-.spell-detail-fallback{font-size:12px;margin:9px 0 0}
-.spell-detail-fallback a{color:var(--gold)}
+.spell-stats-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.spell-stat{min-width:0;padding:10px;background:#28221d;border:1px solid #55432e;border-radius:5px}
+.spell-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.spell-stat strong{display:block;color:var(--gold);font-size:14px;overflow-wrap:anywhere}
+.spell-effect h4{margin:8px 0 6px}
+.spell-effect p{margin:0;line-height:1.55}
+@media(max-width:520px){.spell-stats-row{gap:5px}.spell-stat{padding:8px 6px}.spell-stat strong{font-size:12px}.spell-stat span{font-size:9px}}
 .spell-entry-label{flex:0 0 auto;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
 .spell-lore-group[open]{border-color:#80673e}
 @media(max-width:850px){.spell-catalogue-list{grid-template-columns:1fr}}
@@ -4470,12 +4473,210 @@ document.addEventListener("click",function(event){
  if(!spellLink)return;
  event.preventDefault();
  const name=spellLink.dataset.spellName||spellLink.textContent.trim();
- const url=spellLink.dataset.spellUrl||spellLink.href;
+ const lore=spellLink.dataset.spellLore||"";
  if(typeof pushCurrentModal==="function")pushCurrentModal();
+ const detail=SPELL_RULE_DETAILS[lore]?.[name];
  document.getElementById("mTitle").textContent=name;
- document.getElementById("mBody").innerHTML='<p class="muted spell-profile-note">Spell Type, Range and Casting Value appear at the top of the official rules entry, followed by its full effect.</p><iframe class="spell-detail-frame" src="'+esc(url)+'" title="'+esc(name)+' — spell rules" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="spell-detail-fallback"><a href="'+esc(url)+'" target="_blank" rel="noopener">Open this spell directly in TOW Index</a></p>';
+ if(detail){
+  document.getElementById("mBody").innerHTML='<div class="spell-stats-row"><div class="spell-stat"><span>Type</span><strong>'+esc(detail[0])+'</strong></div><div class="spell-stat"><span>Range</span><strong>'+esc(detail[2])+'</strong></div><div class="spell-stat"><span>Casting Value</span><strong>'+esc(detail[1])+'</strong></div></div><div class="spell-effect"><h4>Effect</h4><p>'+esc(detail[3])+'</p></div>';
+ }else{
+  document.getElementById("mBody").innerHTML='<p class="muted">Spell details are not available in the local catalogue yet.</p>';
+ }
  overlay.classList.remove("hidden");
 });
+
+const SPELL_RULE_DETAILS = {
+"Battle Magic":{
+"Hammerhand":["Assailment","7+","Combat","Deals 2D3 Strength 4 hits with AP -2 to one enemy unit the caster is fighting."],
+"Fireball":["Magic Missile","8+","24\"","Inflicts 2D6 Strength 4 hits; the hits are Flaming Attacks."],
+"Curse of Arrow Attraction":["Hex","7+","21\"","Until the next Start of Turn, friendly shooting attacks against the target re-roll natural 1s To Hit."],
+"Pillar of Fire":["Magical Vortex","9+","12\"","Remains in Play. A 3-inch vortex scatters each turn and inflicts D3+3 Strength 3 Flaming hits on units it crosses."],
+"Arcane Urgency":["Conveyance","9+","15\"","A friendly unit that is not fleeing and has already moved may immediately move again."],
+"Oaken Shield":["Enchantment","7+","Self","Until the next Start of Turn, the caster and any joined unit gain a 5+ Ward save."],
+"Curse of Cowardly Flight":["Hex","8+","15\"","The target enemy unit immediately takes a Panic test; if it fails, it Gives Ground."]
+},
+"Daemonology":{
+"The Summoning":["Magic Missile","9+","18\"","The target enemy unit suffers 2D6 Strength 4 hits with AP -1."],
+"Steed of Shadows":["Conveyance","8+","15\"","A friendly Infantry unit that has not moved and is not fleeing gains Fly (12) until the next Start of Turn."],
+"Gathering Darkness":["Hex","9+","12\"","Until the next Start of Turn, the target enemy unit suffers -2 Initiative and Leadership and cannot use the General's Inspiring Presence."],
+"Daemonic Familiars":["Assailment","8+","Combat","One enemy unit the caster is fighting suffers 2D6 Strength 2 hits with no Armour saves."],
+"Daemonic Vessel":["Enchantment","9+","Self","Until the end of the turn, the caster, mount and joined unit gain +1 Strength, +1 Attack and improve weapon AP by 1."],
+"Vortex of Chaos":["Magical Vortex","8+","15\"","Remains in Play. A scattered 3-inch vortex inflicts D6+1 Strength 3 hits on units it crosses."],
+"Daemonic Vigour":["Enchantment","9+","15\"","Until the end of the turn, the target friendly unit gains +1 Movement, Toughness and Initiative."]
+},
+"Dark Magic":{
+"Doombolt":["Magic Missile","8+","24\"","Place a 3-inch blast over the target unit; models beneath risk a Strength 3 hit with AP -2."],
+"Word of Pain":["Hex","10+","18\"","Until the next Start of Turn, the target enemy unit suffers -1 Strength and Toughness."],
+"Stream of Corruption":["Assailment","8+","Combat","A flame template over a unit the caster is fighting hits models beneath it with a Strength 3, AP -1 hit."],
+"Infernal Gateway":["Conveyance","9+","12\"","A friendly character, even one in combat, may be repositioned within 12\" of its original location, at least 6\" from enemies."],
+"Phantasmagoria":["Magical Vortex","9+","12\"","Remains in Play. A stationary dangerous 3-inch vortex causes nearby enemy units to test for Panic and makes survivors Impetuous."],
+"Battle Lust":["Enchantment","9+","12\"","Until the end of the turn, the target friendly unit gains Frenzy and Hatred (all enemies)."],
+"Soul Eater":["Assailment","7+","Combat","One enemy model the caster is fighting suffers a Strength 3 hit with Multiple Wounds (3) and no Armour save."]
+},
+"Elementalism":{
+"Storm Call":["Hex","7+","12\"","Until the next Start of Turn, the target enemy unit suffers -1 Movement and Initiative; another Hex on it immediately expires."],
+"Flaming Sword":["Assailment","7+","Combat","One enemy unit the caster is fighting suffers D6+1 Strength 3 Flaming hits."],
+"Plague of Rust":["Hex","9+","21\"","Until the next Start of Turn, the target enemy unit suffers -2 to its armour value; it may be engaged in combat."],
+"Summon Elemental Spirit":["Magical Vortex","9+","15\"","Remains in Play. A scattered 3-inch vortex blocks line of sight and inflicts D3+3 Strength 4 hits with AP -1."],
+"Earthen Ramparts":["Enchantment","9+","15\"","The friendly target gains a 5+ Ward save and defended-obstacle protection, but cannot march or charge while the spell lasts."],
+"Wind Blast":["Magic Missile","8+","15\"","Inflicts D3+3 Strength 5 hits with AP -1, then forces the target unit to Give Ground."],
+"Travel Mystical Pathway":["Conveyance","10+","9\"","A friendly unit that has not moved and is not fleeing may be repositioned within 12\" of its starting point, at least 6\" from enemies."]
+},
+"High Magic":{
+"Drain Magic":["Hex","9+","Self","Remains in Play. Enemy Wizards within 24\" of the caster add 2 to their casting values."],
+"Walk Between Worlds":["Conveyance","10+","Self","Until the next Start of Turn, the caster and joined unit gain Ethereal and Reserve Move."],
+"Fiery Convocation":["Magic Missile","10+","18\"","A large blast scatters D3+1\"; models beneath risk a Strength 4 Flaming hit with AP -2."],
+"Tempest":["Magical Vortex","9+","12\"","Remains in Play. A stationary dangerous 3-inch vortex makes nearby open ground difficult and difficult ground dangerous."],
+"Corporeal Unmaking":["Assailment","8+","Combat","One enemy unit the caster is fighting suffers D3 Strength 5 hits; Armour and Regeneration saves are not allowed."],
+"Fury of Khaine":["Enchantment","9+","12\"","Until the end of the turn, the target friendly unit gains Extra Attacks (+1), including while engaged."],
+"Shield of Saphery":["Enchantment","8+","18\"","Until the end of the turn, the target friendly unit gains a 5+ Ward save; another Enchantment on it immediately expires."]
+},
+"Illusion":{
+"Glittering Robe":["Enchantment","8+","Self","Until the next Start of Turn, enemies suffer -1 To Hit against the caster and joined unit; another Enchantment on them expires."],
+"Mind Razor":["Magic Missile","7+","15\"","The target takes a Leadership test: if passed it suffers D3 Strength 3 hits; if failed, D3+3 Strength 4 hits with AP -3."],
+"Shimmering Dragon":["Conveyance","8+","12\"","A friendly character that has not moved and is not fleeing gains Fly (10) until the end of the turn."],
+"Column of Crystal":["Magical Vortex","10+","9\"","Remains in Play. A stationary large blast becomes impassable terrain and blocks line of sight."],
+"Confounding Convocation":["Hex","8+","9\"","Remains in Play. The target enemy unit becomes subject to Stupidity."],
+"Spectral Doppelganger":["Assailment","9+","Combat","One enemy unit the caster is fighting suffers 2D6 hits using the caster's characteristics and weapon rules."],
+"Miasmic Mirage":["Hex","10+","15\"","Until the next Start of Turn, the target enemy unit suffers -2 Movement and cannot march or charge; another Hex on it expires."]
+},
+"Necromancy":{
+"The Dwellers Below":["Assailment","7+","Combat","A small blast scatters over a unit the caster is fighting; models beneath risk a Strength 3 hit."],
+"Deathly Cabal":["Enchantment","8+","Self","Until the next Start of Turn, the caster and joined unit gain a 6+ Ward save against non-magical attacks and gain Fear (or Terror if they already have Fear)."],
+"Unquiet Spirits":["Magic Missile","8+","15\"","The target enemy unit suffers 3D6 Strength 2 hits with no Armour saves."],
+"Spiritual Vortex":["Magical Vortex","10+","12\"","Remains in Play. A stationary large dangerous vortex weakens Leadership and blocks Inspiring Presence for nearby enemies."],
+"Curse of Years":["Hex","9+","15\"","Until the next Start of Turn, the target enemy unit suffers -1 Movement, Weapon Skill and Toughness; another Hex on it expires."],
+"Spectral Steed":["Conveyance","9+","12\"","Remains in Play. A friendly Infantry character gains Ethereal and Fly (10)."],
+"Spirit Leech":["Hex","8+","18\"","Until the end of the turn, the target enemy unit suffers -2 Leadership and cannot use Inspiring Presence; it may be in combat."]
+},
+"Waaagh! Magic":{
+"Fist of Gork (or Mork)":["Assailment","8+","Combat","A large blast scatters over a unit the caster is fighting; models beneath risk a Strength 4 hit with AP -1."],
+"Vindictive Glare":["Magic Missile","8+","21\"","The target suffers one Strength 7 hit with Multiple Wounds (D3) and no Armour save."],
+"Hand of Mork (or Gork)":["Conveyance","7+","18\"","A friendly character may move 2D6\" from its position, even out of combat; a double 1 causes a lost Wound."],
+"Bad Moon Rizin'":["Hex","10+","15\"","Until the end of the turn, the target enemy unit suffers -D3 Weapon Skill and Initiative."],
+"Evil Sun Shinin'":["Enchantment","9+","Self","Until the next Start of Turn, friendly units in the caster's Command range re-roll natural 1s To Hit and improve weapon AP by 1."],
+"'Ere We Go!":["Enchantment","8+","Self","Friendly units in Command range gain +3 maximum charge range and may add D3 to Charge rolls this turn."],
+"Foot of Gork (or Mork)":["Magical Vortex","8+","15\"","Remains in Play. A large scattered vortex is difficult terrain and inflicts D3+3 Strength 5 hits with AP -1 on units it crosses."]
+},
+"Lore of Athel Loren":{
+"Tree Singing":["Magical Vortex","7+/9+","15\"","Remains in Play. Creates a stationary woodland template; a higher casting result uses a larger template. Enemy units treat it as dangerous terrain."],
+"Forest Walker":["Conveyance","9+","24\"","Moves a friendly Wood Elf character from one wood to another; the character cannot move again this Movement phase."],
+"Flock of Doom (Wood Elves)":["Magic Missile","8+","18\"","A small blast template hits models beneath it with a Strength 3 hit and AP -1."]
+},
+"Lore of Beasts":{
+"Viletide":["Magic Missile","9+","15\"","The target enemy unit suffers 5D6 Strength 1 hits with AP -2."],
+"Devolve":["Magic Missile","8+","15\"","The target enemy unit takes a Leadership test; if it fails, it loses Wounds equal to the test's failure margin."],
+"Mantle of Ghorok":["Enchantment","8+","Self","Until the end of the turn, the caster gains +D6 Strength and Attacks; a roll of 6 instead causes a lost Wound."]
+},
+"Lore of Chaos":{
+"Winds of Chaos":["Hex","7+/9+","21\"","Mark of Chaos Undivided. On casting 7+, the target loses 1 Movement; on 9+, it loses 2 Movement until the next Start of Turn."],
+"Acquiescence":["Hex","6+","12\"","Mark of Slaanesh. The target enemy unit gains Strike Last until the end of the Combat phase."],
+"Fleshy Abundance":["Enchantment","7+","Self","Mark of Nurgle. Remains in Play; the caster and joined unit gain +1 Toughness, to a maximum of 7."],
+"Blue Fire":["Magic Missile","9+","18\"","Mark of Tzeentch. The target suffers D6+3 Strength 4 Flaming hits with AP -2."]
+},
+"Lore of Daemons":{
+"Plague Wind":["Magical Vortex","7+","12\"","Daemons of Nurgle only. Remains in Play; a moving dangerous vortex reduces Toughness of units it touches for the rest of the turn."],
+"Cacophonic Hymn":["Hex","10+","12\"","Daemons of Slaanesh only. Remains in Play; cancels an Enchantment on the target and makes it subject to Stupidity."],
+"Pink Fire":["Magic Missile","8+","18\"","Daemons of Tzeentch only. The target suffers D3+3 Strength 3 Flaming hits."],
+"Gift of Mutation":["Hex","8+/12+","12\"","Daemons of Tzeentch only. Applies -D3 to one target characteristic on 8+, or two characteristics on 12+."]
+},
+"Lore of Gork":{
+"Brain Bursta":["Assailment","9+","Combat","One enemy model the caster is fighting suffers a Strength 6 hit with Multiple Wounds (D3), ignoring Armour and Regeneration."],
+"Gaze of Gork":["Magic Missile","9+","5D6\"","A straight line from the caster hits models beneath it with a Strength 5 hit and AP -3."]
+},
+"Lore of Hashut":{
+"Curse of Hashut":["Magic Missile","9+","18\"","Targets an enemy character, who takes a Toughness test; failure causes D3+2 Strength 5 hits with no Armour or Regeneration saves."],
+"Storm of Ash":["Hex","10+","Self","Until the next Start of Turn, enemy units within 9\" suffer -1 To Hit."],
+"Flames of Hashut":["Assailment","9+","Combat","One enemy unit the caster is fighting suffers D3+1 Strength 4 Flaming hits with AP -1."]
+},
+"Lore of Lustria":{
+"Apotheosis":["Enchantment","10+/12+","24\"","Restores D3 or D3+1 Wounds to a friendly Infantry or Cavalry character and grants Fear (or Terror if it already has Fear)."],
+"Monsoon":["Magical Vortex","8+","15\"","Remains in Play. A drifting large vortex creates dangerous terrain; units it touches become drenched and suffer shooting penalties."]
+},
+"Lore of Mork":{
+"Mork’s Curse":["Hex","7+","18\"","Remains in Play. The target enemy unit must re-roll natural 6s on Armour saves."],
+"Itchy Nuisance":["Hex","9+","15\"","Until the next Start of Turn, the target enemy unit suffers -D3 Toughness and Initiative."]
+},
+"Lore of Naggaroth":{
+"Cursing Word":["Hex","9+","12\"","Remains in Play. Reduces the target's Weapon Skill or Ballistic Skill by 1; another Hex on it expires."],
+"Black Horror":["Magical Vortex","9+","18\"","Remains in Play. A moving large dangerous vortex forces touched enemy units to make Strength tests or lose Wounds."]
+},
+"Lore of Nehekhara":{
+"Djaf's Incantation of Cursed Blades":["Enchantment","7+","Self","Until the next Start of Turn, friendly Nehekharan Undead in Command range re-roll natural 1s To Hit."],
+"Khsar's Incantation of the Desert Wind":["Enchantment","6+/10+","Self","On 6+, one friendly Nehekharan Undead unit in Command range gains Reserve Move; on 10+, all such units do."],
+"Usekhp's Incantation of Desiccation":["Hex","9+","15\"","Until the end of the turn, the target suffers -1 Strength and Toughness; another Hex on it expires."]
+},
+"Lore of Primal Magic":{
+"Primordial Gloom":["Magical Vortex","9+","12\"","Remains in Play. A stationary dangerous vortex makes nearby enemies suffer -1 Leadership and treats open ground as difficult."],
+"Call of the Wild":["Conveyance","8+","12\"","A friendly Infantry or Cavalry unit gains Reserve Move until the end of the turn."],
+"In the Gloaming Wildwood":["Hex","10+","15\"","Remains in Play. The target fears the caster's army (and suffers Terror from models that already cause Fear); another Hex on it expires."],
+"Flock of Doom (Beastmen)":["Assailment","8+","Combat","A small blast scatters over a unit the caster is fighting; models beneath risk Strength 3 hits with Multiple Wounds (2)."],
+"Fury of the Beast":["Enchantment","9+","Self","Until the end of the turn, the caster and joined unit gain Fight in Extra Rank."],
+"Strangleroot":["Magic Missile","8+","4D6\"","A straight line from the caster hits models beneath it with D3 Strength 3 hits and AP -2."],
+"'Neath The Shaden Wodespan":["Magical Vortex","10+","15\"","Remains in Play. A stationary large dangerous vortex obscures line of sight, reduces nearby enemy Ballistic Skill and can cause Panic."]
+},
+"Lore of Saphery":{
+"Hand of Khaine":["Assailment","7+","Combat","One enemy model the caster is fighting suffers a Strength 4 hit with no Armour save."],
+"Courage of Aenarion":["Enchantment","10+","15\"","Remains in Play. The friendly target gains Unbreakable; another Enchantment on it expires."],
+"Vaul's Unmaking":["Hex","11+","12\"","Targets an enemy character and permanently disables one magic item it carries for the rest of the game."]
+},
+"Lore of the Great Maw":{
+"Toothcracker":["Enchantment","7+/10+","12\"","The target friendly unit gains +1 Toughness on 7+, or +2 Toughness on 10+, until the end of the turn."],
+"Trollguts":["Enchantment","8+/11+","15\"","The target friendly unit gains Regeneration (6+) on 8+, or Regeneration (5+) on 11+, until the next Start of Turn."]
+},
+"Lore of the Horned Rat":{
+"Skitterleap":["Conveyance","8+","18\"","Moves a friendly Infantry character up to 24\" from its position, at least 6\" from enemies; it cannot move again this Movement phase."],
+"Warp Lightning":["Magic Missile","10+","18\"","The target enemy unit suffers D3+1 Strength 5 hits with AP -3."],
+"Cloud of Corruption":["Magical Vortex","10+","9\"","Remains in Play. A dangerous small vortex blocks line of sight and reduces Toughness of enemies within 3\"."]
+},
+"Lore of the Lady":{
+"Burning Gaze":["Magic Missile","9+","5D6\"","A straight line from the caster hits models beneath it with a Strength 4 hit; no Armour save is allowed."],
+"The Lady's Gift":["Enchantment","7+/10+","12\"","Remains in Play. The friendly target gains Regeneration (6+) on 7+, or (5+) on 10+."],
+"The Lady's Wrath":["Enchantment","9+","Self","Remains in Play. The caster, mount and joined unit gain +1 Strength and improve weapon AP by 1."]
+},
+"Lore of the Shadowlands":{
+"Maelstrom of Chaos":["Magic Missile","7+","15\"","A small blast scatters over the target; models beneath risk a Strength 4 hit with AP -3."],
+"Blackened Bolts":["Magic Missile","8+","18\"","The target suffers 2D6 Strength 3 hits with AP -1; unsaved wounds can force a Panic test."],
+"Veil of Gloom":["Enchantment","9+","15\"","Until the next Start of Turn, the target gains a 4+ Ward against template wounds and 5+ Ward against shooting wounds."],
+"Vortex of Darkness":["Magical Vortex","10+","15\"","Remains in Play. A scattered small vortex inflicts 3D6 Strength 2 hits without Armour saves on units it crosses."],
+"Shadowed Assailants":["Assailment","8+","Combat","One enemy unit the caster is fighting suffers 3D6 Strength 1 hits, ignoring Armour and Regeneration."],
+"Crawling Mists":["Conveyance","6+/9+","Self","On 6+, one friendly unit within 6\" gains Reserve Move; on 9+, all friendly units within 6\" gain it until end of turn."],
+"Chains of Darkness":["Hex","8+","18\"","Until the next Start of Turn, the target enemy unit suffers -1 Movement and Leadership."]
+},
+"Lore of the Wilds":{
+"Swirling Mists":["Enchantment","8+","Self","Until the next Start of Turn, enemies must re-roll natural 6s To Hit when shooting at the caster or joined unit."],
+"Fury of Athel Loren":["Magic Missile","9+","18\"","The target suffers D3+1 Strength 6 hits with AP -2 and Multiple Wounds (2)."],
+"Ariel's Blessing":["Enchantment","9+","10\"","Until the next Start of Turn, the friendly target gains Regeneration (5+)."],
+"Spiteful Torrent":["Magical Vortex","10+","15\"","Remains in Play. A scattered small vortex inflicts 3D6 Strength 2 hits with AP -1 on units it crosses."],
+"Durthu's Wrath":["Assailment","9+","Combat","Models in the enemy fighting rank test Initiative; failures suffer D3 Strength 4 hits with no Armour save."],
+"Hidden Pathways":["Conveyance","8+","12\"","Until the next Start of Turn, the friendly target gains Reserve Move and may perform a Quick Turn."],
+"Sapping Blight":["Hex","9+","12\"","Until the next Start of Turn, the target enemy unit suffers -D3 Strength; another Hex on it expires."]
+},
+"Lore of Troll Magic":{
+"Big Smartz":["Enchantment","8+","Self","Remains in Play. Friendly units within Command range re-roll failed Stupidity tests."],
+"Acidic Bile":["Magic Missile","8+","18\"","A small blast scatters over the target; models beneath risk a Strength 3 hit with AP -2."],
+"Troll Brainz":["Hex","9+","15\"","Remains in Play. The target enemy unit gains Stupidity and suffers -1 Leadership."],
+"Ravenous Recourse":["Conveyance","8+","Self","Until the end of the turn, friendly units with Stupidity within 12\" gain +2 Movement."],
+"Foetid Whirlpool":["Magical Vortex","9+","18\"","Remains in Play. A scattered small vortex inflicts D3+3 Strength 4 hits with AP -3 on enemy units it crosses."],
+"Torrent of Filth":["Assailment","7+","Combat","A flame template over a unit the caster is fighting hits models beneath it with a Strength 3, AP -2 hit."],
+"Rapid Regeneration":["Enchantment","8+","12\"","Until the next Start of Turn, the target friendly unit gains Flammable and Regeneration (5+)."]
+},
+"Lore of Undeath":{
+"Hellish Vigour":["Enchantment","7+/10+","Self","On 7+, one friendly Necromantic Undead unit in Command range gains Reserve Move; on 10+, all such units do until end of turn."],
+"Raise Dead":["Enchantment","10+","12\"","Raises a unit of 2D3 Risen Zombies within 12\"; it cannot charge on the turn it is raised."],
+"Vanhal's Danse Macabre":["Enchantment","8+/12+","12\"","The target gains +D3 to one characteristic on 8+, or two on 12+, chosen from Movement, Weapon Skill and Initiative."]
+},
+"Lore of Yang":{
+"Constellation of the Dragon":["Magic Missile","7+/11+","18\"","Inflicts D6+1 Strength 4 hits on 7+, or 2D6+2 Strength 4 hits with AP -1 on 11+."],
+"Great Bastion":["Enchantment","9+","12\"","Remains in Play. The friendly target gains a 6+ Ward save; chargers contacting its front rank risk Dangerous Terrain. The unit cannot march or charge."],
+"Might of Heaven & Earth":["Enchantment","9+/12+","Self","On 9+, the caster and joined unit gain +1 Weapon Skill and Strength and Flaming Attacks; on 12+, nearby friendly units gain the bonus too."]
+},
+"Lore of Yin":{
+"Spirits of Wind & Shadow":["Hex","10+","15\"","Until the next Start of Turn, the target enemy unit gains Random Movement (D6)."],
+"Accursed Mirror":["Hex","9+","15\"","Until the next Start of Turn, natural 1s To Hit by the target in Shooting or Combat inflict a Strength 3, AP -1 hit on its own unit."],
+"Ancestral Warriors":["Assailment","7+/11+","Combat","On 7+, the enemy unit suffers 2D3 Strength 2 hits; on 11+, 2D6 Strength 4 hits with AP -1 and Armour Bane (2)."]
+}
+};
 
 function renderSpellCatalogue(){
  const list=document.getElementById("spellsCatalogueList");
@@ -4502,7 +4703,7 @@ function renderSpellCatalogue(){
    const label=spell[1]==="Signature"?"Signature Spell":"Spell "+spell[1];
    const spellSlug=spell[0].normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[’\x27]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
    const spellUrl="https://tow.whfb.app/spell/"+spellSlug;
-   html+='<div class="spell-entry"><a class="spell-entry-name spell-detail-link" href="'+spellUrl+'" data-spell-name="'+esc(spell[0])+'" data-spell-url="'+spellUrl+'">'+esc(spell[0])+'</a><span class="spell-entry-label">'+esc(label)+'</span></div>';
+   html+='<div class="spell-entry"><a class="spell-entry-name spell-detail-link" href="'+spellUrl+'" data-spell-name="'+esc(spell[0])+'" data-spell-lore="'+esc(lore.name)+'">'+esc(spell[0])+'</a><span class="spell-entry-label">'+esc(label)+'</span></div>';
   });
   html+='</div></details>';
  });
