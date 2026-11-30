@@ -320,7 +320,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-lore-group>summary::-webkit-details-marker{display:none}
 .spell-lore-group>summary:after{content:"＋";margin-left:auto;color:var(--gold)}
 .spell-lore-group[open]>summary:after{content:"−"}
-.spell-lore-source{font-size:11px;font-weight:400;white-space:nowrap;text-decoration:underline dotted}
+.spell-lore-title-link{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--gold);text-underline-offset:3px}.spell-lore-title-link:hover{color:var(--gold)}
 .spell-lore-body{padding:9px;display:grid;gap:6px}
 .spell-entry{display:flex;align-items:center;gap:10px;padding:8px 9px;background:#28221d;border:1px solid #403329;border-radius:5px;min-width:0}
 .spell-entry-name{min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--text);line-height:1.35}
@@ -4463,7 +4463,7 @@ function renderSpellCatalogue(){
   if(!matches.length)return;
   const source="https://tow.whfb.app/the-lores-of-magic/"+lore.slug;
   html+='<details class="spell-lore-group"'+(query||selected?' open':'')+'>';
-  html+='<summary><span>'+esc(lore.name)+'</span><a class="spell-lore-source" href="'+source+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">TOW Index</a></summary>';
+  html+='<summary><a class="spell-lore-title-link" href="'+source+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+esc(lore.name)+'</a></summary>';
   html+='<div class="spell-lore-body">';
   matches.forEach(function(spell){
    const label=spell[1]==="Signature"?"Signature Spell":"Spell "+spell[1];
