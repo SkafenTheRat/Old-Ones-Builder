@@ -400,13 +400,13 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 <h3>Base Size, Unit Size & Troop Type</h3>
 <div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div></div>
 <h3>Wizard</h3>
-<div class="field"><label><input id="uWizardEnabled" type="checkbox" style="width:auto;margin-right:8px" onchange="renderWizardUpgradeFields()">Wizard (starts at Level 1)</label></div>
+<div class="field"><label>Starting Wizard Level</label><select id="uWizardLevel" onchange="renderWizardUpgradeFields()"><option value="0">No Wizard</option><option value="1">Wizard Level 1 (starting)</option><option value="2">Wizard Level 2 (starting)</option><option value="3">Wizard Level 3 (starting)</option><option value="4">Wizard Level 4 (starting)</option></select></div>
 <div id="wizardUpgradeFields" class="grid hidden">
- <div class="field"><label>Additional cost to reach Wizard Level 2 (pts)</label><input id="uWizardUpgrade2" type="number" min="0" step="1" placeholder="0"></div>
- <div class="field"><label>Additional cost to reach Wizard Level 3 (pts)</label><input id="uWizardUpgrade3" type="number" min="0" step="1" placeholder="0"></div>
- <div class="field"><label>Additional cost to reach Wizard Level 4 (pts)</label><input id="uWizardUpgrade4" type="number" min="0" step="1" placeholder="0"></div>
+ <div class="field" id="wizardUpgradeField2"><label>Additional cost to upgrade to Wizard Level 2 (pts)</label><input id="uWizardUpgrade2" type="number" min="0" step="1" placeholder="0"></div>
+ <div class="field" id="wizardUpgradeField3"><label>Additional cost to upgrade to Wizard Level 3 (pts)</label><input id="uWizardUpgrade3" type="number" min="0" step="1" placeholder="0"></div>
+ <div class="field" id="wizardUpgradeField4"><label>Additional cost to upgrade to Wizard Level 4 (pts)</label><input id="uWizardUpgrade4" type="number" min="0" step="1" placeholder="0"></div>
 </div>
-<p class="muted">Each upgrade cost applies to that level step. Reaching Level 3 adds the Level 2 and Level 3 upgrade costs.</p>
+<p class="muted">The selected starting level is included in the unit's base cost. Only upgrades above that level can be purchased; each higher level adds its own upgrade cost.</p>
 <h3>Equipment</h3>
 <p class="muted">Included equipment is part of the unit and adds no points. Mark an item as a paid option to set its price — it is chosen later, when you build an army.</p>
 <div id="unitEquipmentPicker" class="rule-grid"></div>
@@ -1502,9 +1502,13 @@ return rules.concat(factionRules.filter(r=>r.factionId===factionId||selected.has
 }
 
 function renderWizardUpgradeFields(){
- const enabled=!!document.getElementById("uWizardEnabled")?.checked;
+ const base=Math.max(0,Math.min(4,parseInt(document.getElementById("uWizardLevel")?.value,10)||0));
  const fields=document.getElementById("wizardUpgradeFields");
- if(fields)fields.classList.toggle("hidden",!enabled);
+ if(fields)fields.classList.toggle("hidden",base===0);
+ [2,3,4].forEach(level=>{
+  const field=document.getElementById("wizardUpgradeField"+level);
+  if(field)field.classList.toggle("hidden",base===0||level<=base);
+ });
 }
 
 function renderUnitCostSummary() {
@@ -1701,7 +1705,7 @@ stats,
 baseSize:document.getElementById("uBaseSize").value.trim(),
 unitSize:document.getElementById("uUnitSize").value.trim(),
 troopType:document.getElementById("uTroopType").value,
-wizardLevel:document.getElementById("uWizardEnabled").checked?1:0,
+wizardLevel:Math.max(0,Math.min(4,parseInt(document.getElementById("uWizardLevel").value,10)||0)),
 wizardLevelUpgradeCosts:{
  2:parsePointCost(document.getElementById("uWizardUpgrade2").value),
  3:parsePointCost(document.getElementById("uWizardUpgrade3").value),
@@ -1750,7 +1754,7 @@ function resetUnitForm() {
 ["uName","uPoints","uDesc","editUnitId","uBaseSize","uUnitSize","uWizardUpgrade2","uWizardUpgrade3","uWizardUpgrade4","unitMagicItemLimit","unitChaosMutationLimit","sM","sWS","sBS","sS","sT","sW","sI","sA","sLd","customRuleName","customRuleDesc","unitCustomEquipmentEditId","unitCustomEquipmentName","unitCustomEquipmentDesc","unitCustomEquipmentRange","unitCustomEquipmentStrength","unitCustomEquipmentAp","unitCustomEquipmentSpecialRules","unitCustomEquipmentNotes"].forEach(id=>document.getElementById(id).value="");
 document.getElementById("uCategory").value="Core";
 document.getElementById("uTroopType").value="";
-document.getElementById("uWizardEnabled").checked=false;renderWizardUpgradeFields();
+document.getElementById("uWizardLevel").value="0";renderWizardUpgradeFields();
 pendingCustomRules=[];pendingCustomEquipment=[];pendingMagicItems=[];pendingChaosMutations=[];resetUnitCustomEquipmentForm();updateUnitCreatorFactionSections();
 document.getElementById("unitMagicItemName").value="";document.getElementById("unitMagicItemDesc").value="";document.getElementById("unitChaosMutationName").value="";document.getElementById("unitChaosMutationDesc").value="";renderUnitSpecialLists();
 editingRuleIds=[];editingRuleValues={};editingRuleFactions={};editingBasicEquipmentIds=[];editingOptionCosts={};
@@ -1769,7 +1773,7 @@ document.getElementById("uDesc").value=u.desc||"";
 document.getElementById("uBaseSize").value=u.baseSize||"";
 document.getElementById("uUnitSize").value=u.unitSize||"";
 document.getElementById("uTroopType").value=u.troopType||"";
-document.getElementById("uWizardEnabled").checked=Number(u.wizardLevel||0)>=1;
+document.getElementById("uWizardLevel").value=String(Math.max(0,Math.min(4,parseInt(u.wizardLevel,10)||0)));
 document.getElementById("uWizardUpgrade2").value=u.wizardLevelUpgradeCosts?.[2]??"";
 document.getElementById("uWizardUpgrade3").value=u.wizardLevelUpgradeCosts?.[3]??"";
 document.getElementById("uWizardUpgrade4").value=u.wizardLevelUpgradeCosts?.[4]??"";
@@ -1881,7 +1885,7 @@ return `
 <div class="muted"><b>Base Size:</b> ${esc(u.baseSize||"Not set")}</div>
 <div class="muted"><b>Unit Size:</b> ${esc(u.unitSize||"Not set")}</div>
 <div class="muted"><b>Troop Type:</b> ${esc(u.troopType||"Not set")}</div>
-${Number(u.wizardLevel)>0?'<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>':""}
+${Number(u.wizardLevel)>0?'<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>':""}
 <div class="muted"><b>Equipment:</b> ${(profileUnit.basicEquipmentIds||[]).map(id=>equipmentById(id)).filter(Boolean).map(e=>`<span class="tag">${esc(e.name)}</span>`).join("")||"—"}</div>
 ${(profileUnit.optionEquipment||[]).some(o=>equipmentById(o.id))?'<div class="muted" style="margin-top:6px"><b>Paid Options:</b> '+(profileUnit.optionEquipment||[]).map(o=>{
 const item=equipmentById(o.id);
