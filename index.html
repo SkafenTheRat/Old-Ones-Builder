@@ -2175,6 +2175,7 @@ const mutations=selectedMutations.length
 const magicItems=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item"));
 const wizardLevel=Number(profile.armySelectedWizardLevel??profile.wizardLevel??0);
 const wizardLores=Array.isArray(profile.wizardLores)?profile.wizardLores:[];
+const armyExclusiveChoiceNotes=Array.isArray(profile.armyExclusiveChoiceNotes)?profile.armyExclusiveChoiceNotes:[];
 const points=parsePointCost(profile.points);
 const statHead=stats.map(k=>'<th>'+k+'</th>').join("");
 const statBody=stats.map(k=>'<td>'+esc((profile.stats||{})[k]||"-")+'</td>').join("");
@@ -2191,6 +2192,7 @@ return `<article class="unit-card compact">
 <table class="stat-table"><thead><tr>${statHead}</tr></thead><tbody><tr>${statBody}</tr></tbody></table>
 <p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}${profile.isNamedCharacter?' · <strong>Named Character</strong>':""}</p>
 <p class="compact-line"><strong>Equipment:</strong> ${included.length?included.map(e=>esc(e.name)).join(", "):"—"}</p>
+${armyExclusiveChoiceNotes.length?'<p class="compact-line"><strong>Unit choices:</strong> '+armyExclusiveChoiceNotes.map(esc).join("; ")+'</p>':""}
 ${magicItems.length?'<p class="compact-line"><strong>Magic Items:</strong> '+magicItems.map(e=>esc(e.name)).join(", ")+'</p>':""}
 ${mutations.length?'<p class="compact-line"><strong>Chaos Mutations:</strong> '+mutations.map(e=>esc(e.name)).join(", ")+'</p>':""}
 ${customRulesHtml}
@@ -2212,6 +2214,7 @@ return `<article class="unit-card">
 <h3>Equipment</h3>
 ${included.length?`<ul class="plain">${included.map(e=>`<li><strong>${esc(e.name)}</strong>${e.desc? ` — ${esc(e.desc)}`:""}</li>`).join("")}</ul>`:'<p class="empty-line">No equipment.</p>'}
 </section>
+${armyExclusiveChoiceNotes.length?`<section><h3>Unit choices</h3><ul class="plain">${armyExclusiveChoiceNotes.map(choice=>'<li>'+esc(choice)+'</li>').join("")}</ul></section>`:""}
 ${options.length?`<section>
 <h3>Paid Options</h3>
 <ul class="plain">${options.map(o=>{
@@ -2316,7 +2319,11 @@ function exportUnitsPdf() {
    const selectedOptions=(profile.optionEquipment||[]).filter(option=>selectedIds.has(option.id));
    const extras=selectedOptions.reduce((sum,option)=>sum+parsePointCost(option.cost),0);
    const qty=armyEntryModelCount(entry,unit);
-   return {unit,qty,entryCost:armyEntryCost(entry),profile:{...profile,points:armyEntryUnitCost(entry),optionEquipment:selectedOptions,armySelectedMagicItems:armyEntryChosenMagicItems(entry,unit),armySelectedChaosMutations:armyEntryChosenMutations(entry,unit),armySelectedWizardLevel:entry.selectedWizardLevel??unit.wizardLevel??0}};
+   const exclusiveChoiceNotes=armyExclusiveEquipmentGroups(unit).flatMap(group=>{
+    const chosen=group.options.find(option=>option.id===entry.exclusiveEquipmentChoices?.[group.id]);
+    return chosen&&!chosen.item?[group.label+": "+chosen.label]:[];
+   });
+   return {unit,qty,entryCost:armyEntryCost(entry),profile:{...profile,points:armyEntryUnitCost(entry),optionEquipment:selectedOptions,armyExclusiveChoiceNotes:exclusiveChoiceNotes,armySelectedMagicItems:armyEntryChosenMagicItems(entry,unit),armySelectedChaosMutations:armyEntryChosenMutations(entry,unit),armySelectedWizardLevel:entry.selectedWizardLevel??unit.wizardLevel??0}};
   }).filter(Boolean);
   if(!resolved.length){alert("This army has no units to export yet.");return;}
   const totalModels=resolved.reduce((sum,x)=>sum+x.qty,0),points=armyTotal(army);
