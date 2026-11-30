@@ -4111,13 +4111,15 @@ function renderBuilderSearchResults(){
  }
  const tokens=query.split(/\s+/).filter(Boolean);
  const matches=builderSearchCollect().filter(item=>tokens.every(token=>item.search.includes(token)));
- matches.sort((a,b)=>{
-  const aExact=builderSearchNormalize(a.name).startsWith(query)?0:1;
-  const bExact=builderSearchNormalize(b.name).startsWith(query)?0:1;
-  return aExact-bExact||a.name.localeCompare(b.name,undefined,{sensitivity:"base"});
- });
+ const exactMatches=matches.filter(item=>builderSearchNormalize(item.name).startsWith(query));
+ const otherMatches=matches.filter(item=>!builderSearchNormalize(item.name).startsWith(query));
+ const sortSearchGroup=group=>[
+  ...group.filter(item=>item.kind==="magic").sort((a,b)=>compareMagicItemPoints(a.data?.item||{},b.data?.item||{})),
+  ...group.filter(item=>item.kind!=="magic").sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"}))
+ ];
+ const orderedMatches=[...sortSearchGroup(exactMatches),...sortSearchGroup(otherMatches)];
  builderSearchResultMap=new Map();
- const shown=matches.slice(0,80).map(item=>{
+ const shown=orderedMatches.slice(0,80).map(item=>{
   const key=uid();
   builderSearchResultMap.set(key,item);
   return '<button type="button" class="builder-search-result" data-search-key="'+esc(key)+'"><span class="builder-search-result-main"><span class="builder-search-result-title">'+esc(item.name)+'</span><span class="builder-search-result-meta">'+esc(item.meta)+'</span></span><span class="builder-search-result-type">'+esc(item.type)+'</span></button>';
