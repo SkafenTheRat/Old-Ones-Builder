@@ -250,6 +250,21 @@ input[type="checkbox"]:disabled { opacity:.5; cursor:not-allowed; }
 .statline { display:flex; gap:8px; flex-wrap:wrap; color:var(--gold); font-size:13px; margin-top:8px; }
 .empty { text-align:center; color:var(--muted); padding:30px; }
 .notice { background:#30271e; padding:12px; border-radius:5px; color:var(--muted); font-size:13px; margin-top:12px; }
+.army-composition-check{margin:12px 0 16px;padding:12px;background:#211c18;border:1px solid var(--line);border-radius:7px}
+.army-composition-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;color:var(--gold)}
+.army-composition-heading>span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.army-composition-rows{display:grid;gap:5px}
+.army-composition-row{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border-radius:4px;background:#29231e;font-size:12px}
+.army-composition-row>div{min-width:0;display:grid;gap:2px}
+.army-composition-row strong{color:var(--text);font-size:12px}
+.army-composition-row small{color:var(--muted);line-height:1.35}
+.composition-icon{width:16px;flex:0 0 16px;text-align:center;font-weight:800}
+.composition-ok .composition-icon,.composition-ok{color:#8fbd83}
+.composition-warning .composition-icon,.composition-warning{color:#d8b46c}
+.composition-error .composition-icon,.composition-error{color:#df8779}
+.army-composition-sources{margin:9px 0 0;padding-top:8px;border-top:1px solid #493b2d;font-size:11px}
+.army-composition-sources a{color:var(--gold);text-decoration:underline dotted}
+
 .install-banner {
 position:fixed; left:16px; right:16px; bottom:16px; z-index:1100;
 max-width:520px; margin:0 auto; background:#1d1a18;
@@ -435,7 +450,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 </div>
 
 <h3>Base Size, Unit Size & Troop Type</h3>
-<div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div></div>
+<div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div><div class="field"><label><input id="uNamedCharacter" type="checkbox"> Named Character</label><small class="muted">Exempt from selected Grand Melee / Combined Arms limits where the rules allow.</small></div></div>
 <h3>Wizard</h3>
 <div class="field"><label>Starting Wizard Level</label><select id="uWizardLevel" onchange="renderWizardUpgradeFields()"><option value="0">No Wizard</option><option value="1">Wizard Level 1 (starting)</option><option value="2">Wizard Level 2 (starting)</option><option value="3">Wizard Level 3 (starting)</option><option value="4">Wizard Level 4 (starting)</option></select></div>
 <div id="wizardUpgradeFields" class="grid hidden">
@@ -581,11 +596,22 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 <input id="aLimit" type="number" min="0" step="1" placeholder="2000" value="2000">
 </div>
 <div class="field">
+<label>Army Composition</label>
+<select id="aComposition" onchange="updateArmyCompositionHint()">
+<option value="Open War" selected>Open War</option>
+<option value="Grand Melee">Grand Melee</option>
+<option value="Combined Arms">Combined Arms</option>
+<option value="Grand Melee + Combined Arms">Grand Melee + Combined Arms</option>
+<option value="Battle March">Battle March</option>
+</select>
+</div>
+<div class="field">
 <label>Army List Type</label>
 <select id="aInfamy" onchange="updateArmyListTypeHint()"><option value="" disabled selected hidden>Grand Army / standard list</option></select>
 </div>
 </div>
 <p id="armyListTypeHint" class="muted">Choose a faction first; an Army of Infamy can then be selected if one has been created for it.</p>
+<p id="armyCompositionHint" class="muted">Open War uses the selected Grand Army or Army of Infamy composition list.</p>
 <div class="actions">
 <button class="primary" onclick="addArmy()">Add Army</button>
 </div>
@@ -1778,6 +1804,7 @@ stats,
 baseSize:document.getElementById("uBaseSize").value.trim(),
 unitSize:document.getElementById("uUnitSize").value.trim(),
 troopType:document.getElementById("uTroopType").value,
+isNamedCharacter:document.getElementById("uNamedCharacter").checked,
 wizardLevel:Math.max(0,Math.min(4,parseInt(document.getElementById("uWizardLevel").value,10)||0)),
 wizardLevelUpgradeCosts:{
  2:parsePointCost(document.getElementById("uWizardUpgrade2").value),
@@ -1828,6 +1855,7 @@ function resetUnitForm() {
 ["uName","uPoints","uDesc","editUnitId","uBaseSize","uUnitSize","uWizardUpgrade2","uWizardUpgrade3","uWizardUpgrade4","unitMagicItemLimit","unitChaosMutationLimit","sM","sWS","sBS","sS","sT","sW","sI","sA","sLd","customRuleName","customRuleDesc","unitCustomEquipmentEditId","unitCustomEquipmentName","unitCustomEquipmentDesc","unitCustomEquipmentRange","unitCustomEquipmentStrength","unitCustomEquipmentAp","unitCustomEquipmentSpecialRules","unitCustomEquipmentNotes"].forEach(id=>document.getElementById(id).value="");
 document.getElementById("uCategory").value="Core";
 document.getElementById("uTroopType").value="";
+document.getElementById("uNamedCharacter").checked=false;
 document.getElementById("uWizardLevel").value="0";pendingWizardLores=[];renderWizardUpgradeFields();
 pendingCustomRules=[];pendingCustomEquipment=[];pendingMagicItems=[];pendingChaosMutations=[];resetUnitCustomEquipmentForm();updateUnitCreatorFactionSections();
 document.getElementById("unitMagicItemName").value="";document.getElementById("unitMagicItemDesc").value="";document.getElementById("unitChaosMutationName").value="";document.getElementById("unitChaosMutationDesc").value="";renderUnitSpecialLists();
@@ -1847,6 +1875,7 @@ document.getElementById("uDesc").value=u.desc||"";
 document.getElementById("uBaseSize").value=u.baseSize||"";
 document.getElementById("uUnitSize").value=u.unitSize||"";
 document.getElementById("uTroopType").value=u.troopType||"";
+document.getElementById("uNamedCharacter").checked=!!u.isNamedCharacter;
 document.getElementById("uWizardLevel").value=String(Math.max(0,Math.min(4,parseInt(u.wizardLevel,10)||0)));
 document.getElementById("uWizardUpgrade2").value=u.wizardLevelUpgradeCosts?.[2]??"";
 document.getElementById("uWizardUpgrade3").value=u.wizardLevelUpgradeCosts?.[3]??"";
@@ -1960,6 +1989,7 @@ return `
 <div class="muted"><b>Base Size:</b> ${esc(u.baseSize||"Not set")}</div>
 <div class="muted"><b>Unit Size:</b> ${esc(u.unitSize||"Not set")}</div>
 <div class="muted"><b>Troop Type:</b> ${esc(u.troopType||"Not set")}</div>
+${u.isNamedCharacter?'<div class="muted"><b>Named Character</b></div>':""}
 ${Number(u.wizardLevel)>0?('<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>')+(Array.isArray(u.wizardLores)&&u.wizardLores.length?'<div class="muted"><b>Wizard Lores:</b> '+u.wizardLores.map(esc).join(", ")+'</div>':""):""}
 <div class="muted"><b>Equipment:</b> ${(profileUnit.basicEquipmentIds||[]).map(id=>equipmentById(id)).filter(Boolean).map(e=>`<span class="tag">${esc(e.name)}</span>`).join("")||"—"}</div>
 ${(profileUnit.optionEquipment||[]).some(o=>equipmentById(o.id))?'<div class="muted" style="margin-top:6px"><b>Paid Options:</b> '+(profileUnit.optionEquipment||[]).map(o=>{
@@ -2522,6 +2552,282 @@ function armyTotal(army) {
 return (army.entries||[]).reduce((sum,entry)=>sum+armyEntryCost(entry),0);
 }
 
+function updateArmyCompositionHint(){
+ const format=document.getElementById("aComposition")?.value||"Open War";
+ const limitInput=document.getElementById("aLimit");
+ const hint=document.getElementById("armyCompositionHint");
+ if(!limitInput||!hint)return;
+ if(format==="Battle March"){
+  limitInput.min="500";limitInput.max="750";
+  const current=parsePointCost(limitInput.value);
+  if(current<500||current>750)limitInput.value="750";
+  hint.textContent="Battle March: 500–750 pts; at least 2 non-character units (war machines count; swarms and war beasts do not), at least one General, and tighter single-unit / Unit Strength limits.";
+ }else{
+  limitInput.removeAttribute("min");limitInput.removeAttribute("max");
+  const descriptions={
+   "Open War":"Open War uses the selected Grand Army or Army of Infamy list, including its percentage and unit restrictions.",
+   "Grand Melee":"Grand Melee adds a 25% cap per character/unit, Wizard level limits and a 50% cap on models in one unit.",
+   "Combined Arms":"Combined Arms adds category unit-count caps: Characters 0–3, Core 0–4, Special 0–3, Rare/Mercenaries 0–2 (scaling above 2,000 pts).",
+   "Grand Melee + Combined Arms":"Applies both Grand Melee and Combined Arms restrictions together."
+  };
+  hint.textContent=descriptions[format]||descriptions["Open War"];
+ }
+}
+
+function armyCompositionCategory(unit){
+ if(!unit)return "Other";
+ if(isMercenaryUnit(unit))return "Mercenaries";
+ const category=String(unit.category||"").trim().toLowerCase();
+ if(category==="hero"||category==="character"||category==="characters")return "Characters";
+ if(category==="core")return "Core";
+ if(category==="special")return "Special";
+ if(category==="rare")return "Rare";
+ return "Other";
+}
+function armyIsNamedCharacter(unit){
+ return !!(unit&&(unit.isNamedCharacter||unit.namedCharacter||unit.isNamed));
+}
+function armyTroopTypeStrengthPerModel(unit){
+ const type=String(unit?.troopType||"").toLowerCase();
+ if(!type)return null;
+ if(type.includes("swarm"))return 3;
+ if(type.includes("monstrous infantry")||type.includes("monstrous cavalry"))return 3;
+ if(type.includes("war beast"))return 1;
+ if(type.includes("light cavalry")||type.includes("heavy cavalry"))return 2;
+ if(type.includes("light chariot"))return 3;
+ if(type.includes("heavy chariot"))return 5;
+ if(type.includes("regular infantry")||type.includes("heavy infantry"))return 1;
+ if(type.includes("monstrous creature")||type.includes("behemoth")||type.includes("war machine")){
+  const wounds=String(unit?.stats?.W??"").trim();
+  const numeric=Number(wounds);
+  return Number.isFinite(numeric)&&numeric>0?numeric:null;
+ }
+ if(type==="infantry"||type.includes(" infantry"))return 1;
+ return null;
+}
+function armyUnitStrength(entry,unit){
+ const perModel=armyTroopTypeStrengthPerModel(unit);
+ if(!perModel)return null;
+ return armyUnitMinimumModels(unit)*perModel;
+}
+function armyIsExcludedFromMinimumUnitCount(unit){
+ const type=String(unit?.troopType||"").toLowerCase();
+ return type.includes("swarm")||type.includes("war beast")||type.includes("war machine");
+}
+function armyUnitRuleNames(unit){
+ const names=[];
+ (unit?.ruleIds||[]).forEach(id=>{const rule=ruleById(id);if(rule?.name)names.push(rule.name);});
+ (unit?.customRules||[]).forEach(rule=>{if(rule?.name)names.push(rule.name);});
+ return names.map(name=>String(name).replace(/\s*\(.*?\)/,"").trim().toLowerCase());
+}
+function armyUnitHasLoner(unit){
+ return armyUnitRuleNames(unit).includes("loner");
+}
+function armyUnitIsDetachment(entry){
+ return !!(entry&&(entry.isDetachment||entry.detachmentOf||entry.parentEntryId));
+}
+function armyListCompositionEntries(armyList){
+ return Array.isArray(armyList?.composition)?armyList.composition.flatMap(group=>(group.entries||[]).map(text=>({heading:group.heading||"",text:String(text)}))):[];
+}
+function armyListUnitRestriction(unit,armyList,points){
+ const name=String(unit?.name||"").trim().toLowerCase();
+ if(!name)return {restricted:false};
+ const matches=armyListCompositionEntries(armyList).filter(item=>item.text.toLowerCase().includes(name));
+ let result={restricted:false,max:null,min:null,per1000:false,source:""};
+ matches.forEach(item=>{
+  const line=item.text;
+  const per1000=/per\s*1,?000\s*points?/i.test(line);
+  const range=line.match(/\b0\s*[-–]\s*(\d+)\b/);
+  const minimum=line.match(/\b(\d+)\+\s+([^,.;]+)/);
+  if(range){
+   const maximum=Number(range[1]);
+   if(per1000){
+    result={restricted:true,max:maximum*Math.floor(Math.max(0,Number(points)||0)/1000),min:null,per1000:true,source:line};
+   }else if(!/\bper\s+(?!1,?000)/i.test(line)){
+    result={restricted:true,max:maximum,min:null,per1000:false,source:line};
+   }else{
+    result={restricted:true,max:null,min:null,per1000:false,source:line};
+   }
+  }
+  if(minimum&&line.toLowerCase().includes(name)){
+   result.min=Math.max(result.min||0,Number(minimum[1]));
+   result.source=line;
+  }
+ });
+ if(unit?.maxPerArmy!==undefined&&unit.maxPerArmy!==null){
+  result.restricted=true;result.max=Math.min(result.max??Infinity,Number(unit.maxPerArmy));
+ }
+ if(unit?.maxPer1000!==undefined&&unit.maxPer1000!==null){
+  result.restricted=true;result.per1000=true;
+  result.max=Number(unit.maxPer1000)*Math.floor(Math.max(0,Number(points)||0)/1000);
+ }
+ return result;
+}
+function armyCompositionCategoryRules(armyList){
+ const defaults={
+  Characters:{max:50,label:"Characters"},
+  Core:{min:25,label:"Core"},
+  Special:{max:50,label:"Special"},
+  Rare:{max:25,label:"Rare"},
+  Mercenaries:{max:20,label:"Mercenaries"}
+ };
+ const rules={};
+ if(Array.isArray(armyList?.composition)&&armyList.composition.length){
+  armyList.composition.forEach(group=>{
+   const name=String(group.heading||"").trim();
+   const allocation=String(group.allocation||"");
+   const match=allocation.match(/(\d+(?:\.\d+)?)\s*%/);
+   if(!match)return;
+   const pct=Number(match[1]);
+   if(/at least|must be spent/i.test(allocation))rules[name]={min:pct,label:name};
+   else if(/up to|may be spent/i.test(allocation))rules[name]={max:pct,label:name};
+  });
+  return rules;
+ }
+ if(armyList?.limits){
+  const mapping=[
+   ["Characters","charactersMax","max"],["Core","coreMin","min"],["Special","specialMax","max"],["Rare","rareMax","max"],["Mercenaries","mercenariesMax","max"]
+  ];
+  mapping.forEach(([name,key,mode])=>{
+   const value=armyList.limits[key];
+   if(value!==undefined&&value!==null&&value!=="")rules[name]={[mode]:Number(value),label:name};
+  });
+  return rules;
+ }
+ return defaults;
+}
+function armyCompositionValidationRows(army,armyList){
+ const rows=[];
+ const add=(label,detail,ok,warning)=>{
+  rows.push({label,detail,level:ok?"ok":warning?"warning":"error"});
+ };
+ const entries=(army.entries||[]).map(entry=>({entry,unit:units.find(u=>u.id===entry.unitId)})).filter(x=>x.unit);
+ const points=Math.max(0,parsePointCost(army.pointsLimit));
+ const total=armyTotal(army);
+ const format=army.compositionFormat||"Open War";
+ const grandMelee=format==="Grand Melee"||format==="Grand Melee + Combined Arms";
+ const combinedArms=format==="Combined Arms"||format==="Grand Melee + Combined Arms";
+ const battleMarch=format==="Battle March";
+ const minimumUnits=battleMarch?2:3;
+ const validMinimumUnits=entries.filter(x=>armyCompositionCategory(x.unit)!=="Characters"&&!armyIsExcludedFromMinimumUnitCount(x.unit)).length;
+ add("Non-character units",validMinimumUnits+" / "+minimumUnits+" required (swarms, war beasts and war machines excluded)",validMinimumUnits>=minimumUnits,validMinimumUnits<minimumUnits);
+ const characters=entries.filter(x=>armyCompositionCategory(x.unit)==="Characters");
+ const generals=characters.filter(x=>x.entry.isGeneral||army.generalEntryId===x.entry.id);
+ if(!characters.length)add("General","Add at least one Character to act as the General.",false,true);
+ else if(generals.length!==1)add("General",generals.length?"Select exactly one General.":"Select the General on a Character profile.",false,true);
+ else{
+  const generalUnit=generals[0].unit;
+  const leadership=characters.map(x=>Number.parseInt(x.unit.stats?.Ld,10)).filter(Number.isFinite);
+  const highest=leadership.length?Math.max(...leadership):null;
+  const selectedLd=Number.parseInt(generalUnit.stats?.Ld,10);
+  if(armyUnitHasLoner(generalUnit))add("General","A character with Loner cannot be the General.",false,false);
+  else if(highest!==null&&Number.isFinite(selectedLd)&&selectedLd<highest)add("General","The General must have the highest Leadership in the army.",false,false);
+  else if(highest===null)add("General","General selected; Leadership cannot be checked because one or more Character profiles have no numeric Ld.",false,true);
+  else add("General","Valid General selected (highest Leadership: "+highest+").",true,false);
+ }
+ const categoryPoints={Characters:0,Core:0,Special:0,Rare:0,Mercenaries:0};
+ entries.forEach(x=>{
+  const category=armyCompositionCategory(x.unit);
+  if(categoryPoints[category]!==undefined)categoryPoints[category]+=armyEntryProfileCost(x.entry);
+ });
+ if(points>0){
+  const categoryRules=armyCompositionCategoryRules(armyList);
+  Object.keys(categoryRules).forEach(category=>{
+   const rule=categoryRules[category],spent=categoryPoints[category]||0;
+   if(rule.min!==undefined){
+    const required=points*rule.min/100;
+    add(category,spent+" / "+required.toFixed(0)+" pts minimum ("+(spent/points*100).toFixed(1)+"% / "+rule.min+"%)",spent>=required,true);
+   }else if(rule.max!==undefined){
+    const cap=points*rule.max/100;
+    add(category,spent+" / "+cap.toFixed(0)+" pts maximum ("+(spent/points*100).toFixed(1)+"% / "+rule.max+"%)",spent<=cap,false);
+   }
+  });
+ }else{
+  add("Composition percentages","Set an army points limit to calculate category percentages.",false,true);
+ }
+ if(points>0&&total>points)add("Army points",total+" / "+points+" pts — points limit exceeded.",false,false);
+ else if(points>0)add("Army points",total+" / "+points+" pts.",true,false);
+ else add("Army points","No points limit set.",false,true);
+ const unitCounts=entries.filter(x=>!armyUnitIsDetachment(x.entry));
+ const listRestrictions=entries.map(x=>({...x,restriction:armyListUnitRestriction(x.unit,armyList,points)}));
+ listRestrictions.forEach(x=>{
+  const same=listRestrictions.filter(y=>y.unit.id===x.unit.id);
+  if(x.restriction.max!==null&&x.restriction.max!==undefined&&same[0]===x){
+   const max=battleMarch&&x.restriction.per1000?1:x.restriction.max;
+   if(same.length>max)add(x.unit.name,"Selected "+same.length+" units; composition list allows "+max+".",false,false);
+   else add(x.unit.name,"Selected "+same.length+" / "+max+" allowed by the army composition list.",true,false);
+  }
+  if(x.restriction.min&&same[0]===x&&same.length<x.restriction.min)add(x.unit.name,"Composition list requires at least "+x.restriction.min+" such unit(s).",false,true);
+ });
+ if(grandMelee&&points>0){
+  const cap=points*.25;
+  entries.filter(x=>!armyIsNamedCharacter(x.unit)).forEach(x=>{
+   const cost=armyEntryProfileCost(x.entry);
+   if(cost>cap)add("Grand Melee: "+x.unit.name,cost+" pts exceeds the 25% single-unit/character cap ("+cap.toFixed(0)+" pts).",false,false);
+  });
+  const wizard3=entries.filter(x=>!armyIsNamedCharacter(x.unit)&&Number(x.entry.selectedWizardLevel??x.unit.wizardLevel??0)===3).length;
+  const wizard4=entries.filter(x=>!armyIsNamedCharacter(x.unit)&&Number(x.entry.selectedWizardLevel??x.unit.wizardLevel??0)===4).length;
+  const max3=Math.floor(points/1000),max4=Math.floor(points/2000);
+  add("Grand Melee: Level 3 Wizards",wizard3+" / "+max3+" allowed at "+points+" pts.",wizard3<=max3,false);
+  add("Grand Melee: Level 4 Wizards",wizard4+" / "+max4+" allowed at "+points+" pts.",wizard4<=max4,false);
+  const modelTotal=entries.reduce((sum,x)=>sum+armyUnitMinimumModels(x.unit),0);
+  entries.filter(x=>!armyIsNamedCharacter(x.unit)).forEach(x=>{
+   const models=armyUnitMinimumModels(x.unit);
+   if(modelTotal&&models>modelTotal/2)add("Grand Melee: "+x.unit.name,models+" models exceeds half of the army's "+modelTotal+" models.",false,false);
+  });
+ }
+ if(combinedArms&&points>0){
+  const increase=Math.max(0,Math.floor((points-2000)/1000));
+  const caps={Characters:3+increase,Core:4+increase,Special:3+increase,Rare:2+increase,Mercenaries:2+increase};
+  Object.keys(caps).forEach(category=>{
+   const count=entries.filter(x=>{
+    if(armyCompositionCategory(x.unit)!==category||armyUnitIsDetachment(x.entry)||armyIsNamedCharacter(x.unit))return false;
+    return !armyListUnitRestriction(x.unit,armyList,points).restricted;
+   }).length;
+   add("Combined Arms: "+category,count+" / "+caps[category]+" units allowed.",count<=caps[category],false);
+  });
+ }
+ if(battleMarch){
+  add("Battle March points range",points+" pts (500–750 required).",points>=500&&points<=750,points<500||points>750);
+  const charCap=points*.25;
+  entries.filter(x=>armyCompositionCategory(x.unit)==="Characters").forEach(x=>{
+   const cost=armyEntryProfileCost(x.entry);
+   if(cost>charCap)add("Battle March: "+x.unit.name,cost+" pts exceeds the 25% character cap ("+charCap.toFixed(0)+" pts).",false,false);
+  });
+  const caps={Core:35,Special:30,Rare:25,Mercenaries:25};
+  entries.forEach(x=>{
+   const category=armyCompositionCategory(x.unit),cap=caps[category];
+   if(cap!==undefined&&points>0){
+    const cost=armyEntryProfileCost(x.entry),max=points*cap/100;
+    if(cost>max)add("Battle March: "+x.unit.name,cost+" pts exceeds the "+cap+"% "+category+" unit cap ("+max.toFixed(0)+" pts).",false,false);
+   }
+   const strength=armyUnitStrength(x.entry,x.unit);
+   if(strength===null)add("Battle March: "+x.unit.name,"Unit Strength cannot be calculated from Troop Type / Wounds. Check this unit manually.",false,true);
+   else if(strength>20)add("Battle March: "+x.unit.name,"Unit Strength "+strength+" exceeds the maximum of 20.",false,false);
+   else add("Battle March: "+x.unit.name,"Unit Strength "+strength+" / 20.",true,false);
+  });
+  listRestrictions.forEach(x=>{
+   if(x.restriction.per1000){
+    const same=listRestrictions.filter(y=>y.unit.id===x.unit.id);
+    if(same[0]===x)add("Battle March: "+x.unit.name,same.length+" selected; Battle March allows one option normally limited per 1,000 points.",same.length<=1,false);
+   }
+  });
+ }
+ if(!rows.length)add("Composition","No checks available.",false,true);
+ return rows;
+}
+function renderArmyCompositionCheck(army,armyList){
+ const rows=armyCompositionValidationRows(army,armyList);
+ const format=army.compositionFormat||"Open War";
+ const errors=rows.filter(x=>x.level==="error").length,warnings=rows.filter(x=>x.level==="warning").length;
+ const status=errors?"Issues found":warnings?"Incomplete / needs review":"All checked requirements met";
+ const links=[];
+ if(format==="Open War"||format==="Battle March"||format==="Grand Melee + Combined Arms"||format==="Grand Melee")links.push('<a href="https://tow.whfb.app/matched-play/'+(format==="Grand Melee"||format==="Grand Melee + Combined Arms"?"grand-melee":"open-war")+'" target="_blank" rel="noopener">TOW composition rules</a>');
+ if(format==="Combined Arms"||format==="Grand Melee + Combined Arms")links.push('<a href="https://tow.whfb.app/matched-play/combined-arms" target="_blank" rel="noopener">Combined Arms rules</a>');
+ if(format==="Battle March")links.push('<a href="https://tow.whfb.app/warhammer-armies/mustering-a-battle-march-arcane-journal-the-war-of-settras-fury" target="_blank" rel="noopener">Battle March rules</a>');
+ return '<div class="army-composition-check"><div class="army-composition-heading"><strong>Army Composition Check</strong><span class="'+(errors?"composition-error":warnings?"composition-warning":"composition-ok")+'">'+status+'</span></div><div class="army-composition-rows">'+rows.map(row=>'<div class="army-composition-row '+(row.level==="ok"?"composition-ok":row.level==="warning"?"composition-warning":"composition-error")+'"><span class="composition-icon">'+(row.level==="ok"?"✓":row.level==="warning"?"!":"×")+'</span><div><strong>'+esc(row.label)+'</strong><small>'+esc(row.detail)+'</small></div></div>').join("")+'</div><p class="army-composition-sources">'+links.join(" · ")+'</p></div>';
+}
+
 function addArmy() {
 const name=document.getElementById("aName").value.trim();
 const factionId=document.getElementById("aFaction").value;
@@ -2530,7 +2836,9 @@ if(!name) { alert("Enter an army name."); return; }
 const selectedFaction=factions.find(f=>f.id===factionId);
 if(!selectedFaction||isMercenaryFaction(selectedFaction)) { alert("Choose a main game faction. Mercenaries can be added as units to any other faction's army."); return; }
 const infamyId=document.getElementById("aInfamy").value||null;
-const army={id:uid(),name,factionId,pointsLimit:limit,entries:[],armyOfInfamyId:infamyId};
+const compositionFormat=document.getElementById("aComposition")?.value||"Open War";
+if(compositionFormat==="Battle March"&&(limit<500||limit>750)){alert("Battle March armies must be between 500 and 750 points.");return;}
+const army={id:uid(),name,factionId,pointsLimit:limit,entries:[],armyOfInfamyId:infamyId,compositionFormat};
 armies.push(army);
 selectedArmyId=army.id;
 document.getElementById("aName").value="";
@@ -2680,7 +2988,7 @@ const faction=factions.find(x=>x.id===a.factionId);
 const total=armyTotal(a);
 const limit=parsePointCost(a.pointsLimit);
 const active=a.id===selectedArmyId;
-return `<div class="item army-list-item" role="button" tabindex="0" aria-pressed="${active}" aria-label="Open army ${esc(a.name)}" onclick="selectArmy('${a.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectArmy('${a.id}')}"><div class="item-head"><div><strong>${esc(a.name)}</strong><br><small>${esc(faction?.name||"No faction")} · <span data-army-total="${a.id}">${total}${limit?` / ${limit}`:""} pts · ${(a.entries||[]).length} entries</span></small></div><div class="actions"><button type="button" class="danger" onclick="event.stopPropagation();deleteArmy('${a.id}')">Delete</button></div></div></div>`
+return `<div class="item army-list-item" role="button" tabindex="0" aria-pressed="${active}" aria-label="Open army ${esc(a.name)}" onclick="selectArmy('${a.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectArmy('${a.id}')}"><div class="item-head"><div><strong>${esc(a.name)}</strong><br><small>${esc(faction?.name||"No faction")} · ${esc(a.compositionFormat||"Open War")} · <span data-army-total="${a.id}">${total}${limit?` / ${limit}`:""} pts · ${(a.entries||[]).length} entries</span></small></div><div class="actions"><button type="button" class="danger" onclick="event.stopPropagation();deleteArmy('${a.id}')">Delete</button></div></div></div>`
 }).join("")||'<div class="empty">No armies yet.</div>';
 
 const army=armies.find(a=>a.id===selectedArmyId);
@@ -2708,6 +3016,7 @@ builder.innerHTML=`
 <p class="muted">${esc(army.name)} · ${esc(factionName)} · ${armyListNameHtml}</p>
 ${infamy?.rulesText?'<div class="notice">'+esc(infamy.rulesText)+'</div>':''}
 <div id="armyCost" class="notice${over?" over-limit":""}">${limit>0?`${total} / ${limit} pts${over?" · over the limit":""}`:`${total} pts · no points limit`}</div>
+${renderArmyCompositionCheck(army,infamy)}
 <p class="muted">Choose units from ${esc(factionName)} or from the shared Mercenaries pool. Mercenary units can be added to any other faction's army.</p>
 <div class="grid" style="margin-top:14px">
 <div class="field"><label>Unit</label><select id="armyUnit"><option value="" disabled selected hidden>Select unit</option>${unitOptions}</select></div>
