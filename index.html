@@ -2142,7 +2142,7 @@ return `<article class="unit-card">
 <div class="points-badge">${points}<span>pts</span></div>
 </header>
 <table class="stat-table"><thead><tr>${statHead}</tr></thead><tbody><tr>${statBody}</tr></tbody></table>
-<p class="meta"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}</p>
+<p class="meta"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}</p>
 <div class="unit-sections">
 <section>
 <h3>Equipment</h3>
