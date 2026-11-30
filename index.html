@@ -2551,7 +2551,7 @@ function armyEntryMutationList(entry,unit){
  const cap=armyEntryChaosMutationCap(entry,unit);
  return cap?armyChaosMutationsForUnit(unit,cap):[];
 }
-function armyExclusiveEquipmentGroupDefinitions(unit)
+function armyExclusiveEquipmentGroupDefinitions(unit){
  const sourceKey=String(unit?.sourceKey||"");
  const slug=sourceKey.includes(":")?sourceKey.slice(sourceKey.lastIndexOf(":")+1):String(unit?.id||"").replace(/^br_unit_/,"");
  const definitions={
