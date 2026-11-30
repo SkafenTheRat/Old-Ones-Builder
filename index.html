@@ -2172,8 +2172,8 @@ const selectedMutations=Array.isArray(profile.armySelectedChaosMutations)?profil
 const mutations=selectedMutations.length
  ?selectedMutations.filter(x=>definedMutations.some(y=>String(y.id||y.name)===String(x.id||x.name)||String(y.name).toLowerCase()===String(x.name).toLowerCase()))
  :definedMutations;
-const magicItems=sortMagicItemPoints(Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item"));
-const magicStandards=sortMagicItemPoints(Array.isArray(profile.armySelectedMagicStandards)?profile.armySelectedMagicStandards:[]);
+const magicItems=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item"));
+const magicStandards=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicStandards)?profile.armySelectedMagicStandards:[]);
 const commandGroupNotes=Array.isArray(profile.armyCommandGroupNotes)?profile.armyCommandGroupNotes:[];
 const wizardLevel=Number(profile.armySelectedWizardLevel??profile.wizardLevel??0);
 const wizardLores=Array.isArray(profile.wizardLores)?profile.wizardLores:[];
