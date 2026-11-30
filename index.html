@@ -2610,9 +2610,9 @@ function armyUnitStrength(entry,unit){
  if(!perModel)return null;
  return armyUnitMinimumModels(unit)*perModel;
 }
-function armyIsExcludedFromMinimumUnitCount(unit){
+function armyIsExcludedFromMinimumUnitCount(unit,battleMarch){
  const type=String(unit?.troopType||"").toLowerCase();
- return type.includes("swarm")||type.includes("war beast")||type.includes("war machine");
+ return type.includes("swarm")||type.includes("war beast")||(!battleMarch&&type.includes("war machine"));
 }
 function armyUnitRuleNames(unit){
  const names=[];
@@ -2709,8 +2709,9 @@ function armyCompositionValidationRows(army,armyList){
  const combinedArms=format==="Combined Arms"||format==="Grand Melee + Combined Arms";
  const battleMarch=format==="Battle March";
  const minimumUnits=battleMarch?2:3;
- const validMinimumUnits=entries.filter(x=>armyCompositionCategory(x.unit)!=="Characters"&&!armyIsExcludedFromMinimumUnitCount(x.unit)).length;
- add("Non-character units",validMinimumUnits+" / "+minimumUnits+" required (swarms, war beasts and war machines excluded)",validMinimumUnits>=minimumUnits,validMinimumUnits<minimumUnits);
+ const validMinimumUnits=entries.filter(x=>armyCompositionCategory(x.unit)!=="Characters"&&!armyIsExcludedFromMinimumUnitCount(x.unit,battleMarch)).length;
+ const minimumUnitNote=battleMarch?"swarms and war beasts excluded; war machines count":"swarms, war beasts and war machines excluded";
+ add("Non-character units",validMinimumUnits+" / "+minimumUnits+" required ("+minimumUnitNote+")",validMinimumUnits>=minimumUnits,validMinimumUnits<minimumUnits);
  const characters=entries.filter(x=>armyCompositionCategory(x.unit)==="Characters");
  const generals=characters.filter(x=>x.entry.isGeneral||army.generalEntryId===x.entry.id);
  if(!characters.length)add("General","Add at least one Character to act as the General.",false,true);
@@ -2757,8 +2758,21 @@ function armyCompositionValidationRows(army,armyList){
    if(same.length>max)add(x.unit.name,"Selected "+same.length+" units; composition list allows "+max+".",false,false);
    else add(x.unit.name,"Selected "+same.length+" / "+max+" allowed by the army composition list.",true,false);
   }
-  if(x.restriction.min&&same[0]===x&&same.length<x.restriction.min)add(x.unit.name,"Composition list requires at least "+x.restriction.min+" such unit(s).",false,true);
  });
+ const requiredLines=armyListCompositionEntries(armyList).filter(item=>/\b\d+\+\s+/.test(item.text));
+ requiredLines.forEach(item=>{
+  const minimumMatch=item.text.match(/\b(\d+)\+\s+/);
+  if(!minimumMatch)return;
+  units.filter(unit=>unitAllowedInArmyList(unit,army,armyList)&&item.text.toLowerCase().includes(String(unit.name||"").toLowerCase())).forEach(unit=>{
+   const count=entries.filter(x=>x.unit.id===unit.id).length;
+   add("Army list minimum: "+unit.name,count+" / "+minimumMatch[1]+" required by the composition list.",count>=Number(minimumMatch[1]),count<Number(minimumMatch[1]));
+  });
+ });
+ if(!armyList||!Array.isArray(armyList.composition)||!armyList.composition.length){
+  add("Unit-specific army-list restrictions","Detailed unit-by-unit 0–X, 1+ and per-1,000 composition text is not stored for this list in the Builder; verify those entries in the faction's TOW army list.",false,true);
+ }else{
+  add("Unit-specific army-list restrictions","Stored unit name limits and per-1,000 restrictions are checked where they can be matched to a Builder unit. Review conditional options in the source list.",false,true);
+ }
  if(grandMelee&&points>0){
   const cap=points*.25;
   entries.filter(x=>!armyIsNamedCharacter(x.unit)).forEach(x=>{
