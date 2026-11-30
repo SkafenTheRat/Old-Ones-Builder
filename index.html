@@ -313,6 +313,23 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
   color:var(--gold) !important;
 }
 </style>
+<style>
+.spell-catalogue-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.spell-lore-group{min-width:0;background:#201c19;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.spell-lore-group>summary{display:flex;align-items:center;gap:10px;padding:12px;background:var(--panel2);cursor:pointer;list-style:none;color:var(--gold);font-weight:700}
+.spell-lore-group>summary::-webkit-details-marker{display:none}
+.spell-lore-group>summary:after{content:"＋";margin-left:auto;color:var(--gold)}
+.spell-lore-group[open]>summary:after{content:"−"}
+.spell-lore-count{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
+.spell-lore-source{font-size:11px;font-weight:400;white-space:nowrap;text-decoration:underline dotted}
+.spell-lore-body{padding:9px;display:grid;gap:6px}
+.spell-entry{display:flex;align-items:center;gap:10px;padding:8px 9px;background:#28221d;border:1px solid #403329;border-radius:5px;min-width:0}
+.spell-entry-name{min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--text);line-height:1.35}
+.spell-entry-label{flex:0 0 auto;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
+.spell-lore-group[open]{border-color:#80673e}
+@media(max-width:850px){.spell-catalogue-list{grid-template-columns:1fr}}
+@media(max-width:520px){.spell-lore-group>summary{padding:10px;font-size:13px}.spell-entry{padding:7px}.spell-entry-name{font-size:12px}.spell-entry-label{font-size:9px}}
+</style>
 </head>
 <body>
 
@@ -328,6 +345,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 <button onclick="showTab('catalogue',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Unit Catalogue</button>
 <button onclick="showTab('army',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army</button>
 <button onclick="showTab('infamy',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army Lists</button>
+<button data-tab-id="spells" onclick="showTab('spells',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Spells Catalogue</button>
 <button onclick="showTab('equipment',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Equipment Library</button>
 <button onclick="showTab('rules',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Special Rules Library</button>
 <button onclick="showTab('data',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Data Management</button>
@@ -555,6 +573,20 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 <div class="panel">
 <h2>Army List</h2>
 <div id="armyBuilder"></div>
+</div>
+</section>
+
+<section id="spells" class="tab hidden">
+<div class="panel">
+<h2>Spells Catalogue</h2>
+<p class="muted">Browse spells by Lore. The catalogue includes the eight core Lores and the additional faction and army-specific Lores indexed by the Warhammer: The Old World rules index.</p>
+<div class="grid">
+<div class="field"><label>Search Spells</label><input id="spellsSearch" type="search" placeholder="Search a spell or Lore..." oninput="renderSpellCatalogue()"></div>
+<div class="field"><label>Filter by Lore</label><select id="spellsLoreFilter" onchange="renderSpellCatalogue()"><option value="">All Lores</option></select></div>
+</div>
+<div id="spellsCatalogueCount" class="muted" style="margin:12px 0 8px"></div>
+<div id="spellsCatalogueList" class="spell-catalogue-list"></div>
+<p class="muted" style="margin-top:14px">Use the TOW Lore links for casting values, ranges and complete spell rules. Renegade-labeled Lore variants are not duplicated here while their separate index entries remain unavailable for verification.</p>
 </div>
 </section>
 
@@ -1296,6 +1328,7 @@ if(id==="data") renderPdfExportControls();
 if(id==="equipment"){ renderEquipment(); renderFactionEquipment(); renderMagicItems(); }
 if(id==="army") renderArmies();
 if(id==="infamy") renderInfamy();
+if(id==="spells") renderSpellCatalogue();
 }
 
 function isMercenaryFaction(faction) {
@@ -4361,6 +4394,72 @@ document.addEventListener("click",event=>{
  event.preventDefault();
  openArmyListModal(link.dataset.armyListId);
 });
+
+
+/* ---------- Spells Catalogue: sourced Lore index ---------- */
+const SPELL_LORE_DATA = [
+ {name:"Battle Magic",slug:"battle-magic",spells:[["Hammerhand","Signature"],["Fireball","1"],["Curse of Arrow Attraction","2"],["Pillar of Fire","3"],["Arcane Urgency","4"],["Oaken Shield","5"],["Curse of Cowardly Flight","6"]]},
+ {name:"Daemonology",slug:"daemonology",spells:[["The Summoning","Signature"],["Steed of Shadows","1"],["Gathering Darkness","2"],["Daemonic Familiars","3"],["Daemonic Vessel","4"],["Vortex of Chaos","5"],["Daemonic Vigour","6"]]},
+ {name:"Dark Magic",slug:"dark-magic",spells:[["Doombolt","Signature"],["Word of Pain","1"],["Stream of Corruption","2"],["Infernal Gateway","3"],["Phantasmagoria","4"],["Battle Lust","5"],["Soul Eater","6"]]},
+ {name:"Elementalism",slug:"elementalism",spells:[["Storm Call","Signature"],["Flaming Sword","1"],["Plague of Rust","2"],["Summon Elemental Spirit","3"],["Earthen Ramparts","4"],["Wind Blast","5"],["Travel Mystical Pathway","6"]]},
+ {name:"High Magic",slug:"high-magic",spells:[["Drain Magic","Signature"],["Walk Between Worlds","1"],["Fiery Convocation","2"],["Tempest","3"],["Corporeal Unmaking","4"],["Fury of Khaine","5"],["Shield of Saphery","6"]]},
+ {name:"Illusion",slug:"illusion",spells:[["Glittering Robe","Signature"],["Mind Razor","1"],["Shimmering Dragon","2"],["Column of Crystal","3"],["Confounding Convocation","4"],["Spectral Doppelganger","5"],["Miasmic Mirage","6"]]},
+ {name:"Necromancy",slug:"necromancy",spells:[["The Dwellers Below","Signature"],["Deathly Cabal","1"],["Unquiet Spirits","2"],["Spiritual Vortex","3"],["Curse of Years","4"],["Spectral Steed","5"],["Spirit Leech","6"]]},
+ {name:"Waaagh! Magic",slug:"waaagh-magic",spells:[["Fist of Gork (or Mork)","Signature"],["Vindictive Glare","1"],["Hand of Mork (or Gork)","2"],["Bad Moon Rizin'","3"],["Evil Sun Shinin'","4"],["'Ere We Go!","5"],["Foot of Gork (or Mork)","6"]]},
+ {name:"Lore of Athel Loren",slug:"lore-of-athel-loren",spells:[["Tree Singing","Signature"],["Forest Walker","Signature"],["Flock of Doom (Wood Elves)","Signature"]]},
+ {name:"Lore of Beasts",slug:"lore-of-beasts",spells:[["Viletide","Signature"],["Devolve","Signature"],["Mantle of Ghorok","Signature"]]},
+ {name:"Lore of Chaos",slug:"lore-of-chaos",spells:[["Winds of Chaos","Signature"],["Acquiescence","Signature"],["Fleshy Abundance","Signature"],["Blue Fire","Signature"]]},
+ {name:"Lore of Daemons",slug:"lore-of-daemons",spells:[["Plague Wind","Signature"],["Cacophonic Hymn","Signature"],["Pink Fire","Signature"],["Gift of Mutation","Signature"]]},
+ {name:"Lore of Gork",slug:"lore-of-gork",spells:[["Brain Bursta","Signature"],["Gaze of Gork","Signature"]]},
+ {name:"Lore of Hashut",slug:"lore-of-hashut",spells:[["Curse of Hashut","Signature"],["Storm of Ash","Signature"],["Flames of Hashut","Signature"]]},
+ {name:"Lore of Lustria",slug:"lore-of-lustria",spells:[["Apotheosis","Signature"],["Monsoon","Signature"]]},
+ {name:"Lore of Mork",slug:"lore-of-mork",spells:[["Mork’s Curse","Signature"],["Itchy Nuisance","Signature"]]},
+ {name:"Lore of Naggaroth",slug:"lore-of-naggaroth",spells:[["Cursing Word","Signature"],["Black Horror","Signature"]]},
+ {name:"Lore of Nehekhara",slug:"lore-of-nehekhara",spells:[["Djaf's Incantation of Cursed Blades","Signature"],["Khsar's Incantation of the Desert Wind","Signature"],["Usekhp's Incantation of Desiccation","Signature"]]},
+ {name:"Lore of Primal Magic",slug:"lore-of-primal-magic",spells:[["Primordial Gloom","Signature"],["Call of the Wild","1"],["In the Gloaming Wildwood","2"],["Flock of Doom (Beastmen)","3"],["Fury of the Beast","4"],["Strangleroot","5"],["'Neath The Shaden Wodespan","6"]]},
+ {name:"Lore of Saphery",slug:"lore-of-saphery",spells:[["Hand of Khaine","Signature"],["Courage of Aenarion","Signature"],["Vaul's Unmaking","Signature"]]},
+ {name:"Lore of the Great Maw",slug:"lore-of-the-great-maw",spells:[["Toothcracker","Signature"],["Trollguts","Signature"]]},
+ {name:"Lore of the Horned Rat",slug:"lore-of-the-horned-rat",spells:[["Skitterleap","Signature"],["Warp Lightning","Signature"],["Cloud of Corruption","Signature"]]},
+ {name:"Lore of the Lady",slug:"lore-of-the-lady",spells:[["The Lady's Gift","Signature"],["Burning Gaze","Signature"],["The Lady's Wrath","Signature"]]},
+ {name:"Lore of the Shadowlands",slug:"lore-of-the-shadowlands",spells:[["Maelstrom of Chaos","Signature"],["Blackened Bolts","1"],["Veil of Gloom","2"],["Vortex of Darkness","3"],["Shadowed Assailants","4"],["Crawling Mists","5"],["Chains of Darkness","6"]]},
+ {name:"Lore of the Wilds",slug:"lore-of-the-wilds",spells:[["Swirling Mists","Signature"],["Fury of Athel Loren","1"],["Ariel's Blessing","2"],["Spiteful Torrent","3"],["Durthu's Wrath","4"],["Hidden Pathways","5"],["Sapping Blight","6"]]},
+ {name:"Lore of Troll Magic",slug:"lore-of-troll-magic",spells:[["Big Smartz","Signature"],["Acidic Bile","1"],["Troll Brainz","2"],["Ravenous Recourse","3"],["Foetid Whirlpool","4"],["Torrent of Filth","5"],["Rapid Regeneration","6"]]},
+ {name:"Lore of Undeath",slug:"lore-of-undeath",spells:[["Vanhal's Danse Macabre","Signature"],["Hellish Vigour","Signature"],["Raise Dead","Signature"]]},
+ {name:"Lore of Yang",slug:"lore-of-yang",spells:[["Constellation of the Dragon","Signature"],["Great Bastion","Signature"],["Might of Heaven & Earth","Signature"]]},
+ {name:"Lore of Yin",slug:"lore-of-yin",spells:[["Spirits of Wind & Shadow","Signature"],["Accursed Mirror","Signature"],["Ancestral Warriors","Signature"]]}
+];
+function renderSpellCatalogue(){
+ const list=document.getElementById("spellsCatalogueList");
+ const count=document.getElementById("spellsCatalogueCount");
+ const search=document.getElementById("spellsSearch");
+ const filter=document.getElementById("spellsLoreFilter");
+ if(!list||!count||!search||!filter)return;
+ const currentFilter=filter.value;
+ if(filter.options.length!==SPELL_LORE_DATA.length+1){
+  filter.innerHTML='<option value="">All Lores</option>'+SPELL_LORE_DATA.map(function(lore){return '<option value="'+esc(lore.name)+'">'+esc(lore.name)+'</option>';}).join("");
+  filter.value=currentFilter;
+ }
+ const query=String(search.value||"").trim().toLowerCase();
+ const selected=filter.value;
+ let visibleTotal=0,html="";
+ SPELL_LORE_DATA.forEach(function(lore){
+  if(selected&&selected!==lore.name)return;
+  const matches=lore.spells.filter(function(spell){return !query||lore.name.toLowerCase().includes(query)||spell[0].toLowerCase().includes(query);});
+  if(!matches.length)return;
+  visibleTotal+=matches.length;
+  const source="https://tow.whfb.app/the-lores-of-magic/"+lore.slug;
+  html+='<details class="spell-lore-group"'+(query||selected?' open':'')+'>';
+  html+='<summary><span>'+esc(lore.name)+'</span><span class="spell-lore-count">'+matches.length+' spell'+(matches.length===1?'':'s')+'</span><a class="spell-lore-source" href="'+source+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">TOW Index</a></summary>';
+  html+='<div class="spell-lore-body">';
+  matches.forEach(function(spell){
+   const label=spell[1]==="Signature"?"Signature Spell":"Spell "+spell[1];
+   html+='<div class="spell-entry"><span class="spell-entry-name">'+esc(spell[0])+'</span><span class="spell-entry-label">'+esc(label)+'</span></div>';
+  });
+  html+='</div></details>';
+ });
+ list.innerHTML=html||'<div class="empty">No spells match this search.</div>';
+ count.textContent=visibleTotal+' spell entries · '+(selected?selected:(query?'matching Lores':'29 Lores'));
+}
 
 </script>
 
