@@ -104,8 +104,7 @@ border-bottom:1px solid var(--line);
 .army-model-count-section{display:flex;flex-direction:column;gap:7px}
 .army-model-count-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .army-model-count-controls{display:flex;align-items:center;gap:8px}
-.army-model-count-controls button{width:32px;height:30px;padding:0;line-height:1;font-size:18px}
-.army-model-count-controls button:disabled{opacity:.35;cursor:not-allowed}
+.army-model-count-input{width:82px;min-width:72px;margin:0;padding:7px 8px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold);background:var(--panel2);border:1px solid var(--line);border-radius:5px}
 .army-model-count-value{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
 .army-model-count-hint{color:var(--muted);font-size:11px}
 .army-unit-profile-qty{position:absolute;right:0;top:10px;width:56px}.army-unit-profile-qty input{padding:5px;text-align:center;background:var(--panel2);color:var(--text);border-color:var(--line)}
@@ -2962,15 +2961,13 @@ save();
 renderArmies();
 }
 
-function changeArmyEntryModelCount(entryId,delta){
+function setArmyEntryModelCount(entryId,value){
  const army=armies.find(a=>a.id===selectedArmyId),entry=army?.entries?.find(item=>item.id===entryId),unit=units.find(x=>x.id===entry?.unitId);
  if(!army||!entry||!unit)return;
  const bounds=armyUnitModelCountBounds(unit);
  if(!bounds.canAdd)return;
- const current=armyEntryModelCount(entry,unit),step=Number.parseInt(delta,10);
- if(!Number.isFinite(step)||!step)return;
- const next=Math.max(bounds.min,Math.min(bounds.max,current+step));
- if(next===current)return;
+ const requested=Number.parseInt(value,10);
+ const next=Number.isFinite(requested)?Math.max(bounds.min,Math.min(bounds.max,requested)):bounds.min;
  entry.modelCount=next;
  save();
  renderArmies();
@@ -3051,7 +3048,7 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const modelCount=armyEntryModelCount(entry,unit),modelBounds=armyUnitModelCountBounds(unit);
    const points=armyEntryProfileCost(entry),hero=String(unit.category||"").toLowerCase()==="hero";
    const modelCountHint=modelBounds.canAdd?'Minimum: '+modelBounds.min+' · '+(Number.isFinite(modelBounds.max)?'Maximum: '+modelBounds.max:'No maximum specified'):(modelBounds.defined?'Fixed model count.':'No numeric Unit Size rule is configured; additional models are disabled.');
-   const modelCountHtml='<section class="army-unit-profile-section army-model-count-section"><div class="army-model-count-row"><strong>Models</strong>'+(modelBounds.canAdd?'<div class="army-model-count-controls"><button type="button" '+(modelCount<=modelBounds.min?'disabled':'')+' aria-label="Remove one model" title="Remove one model" onclick="changeArmyEntryModelCount(&quot;'+esc(entry.id)+'&quot;,-1)">−</button><span class="army-model-count-value">'+modelCount+'</span><button type="button" '+(Number.isFinite(modelBounds.max)&&modelCount>=modelBounds.max?'disabled':'')+' aria-label="Add one model" title="Add one model" onclick="changeArmyEntryModelCount(&quot;'+esc(entry.id)+'&quot;,1)">+</button></div>':'<span class="army-model-count-value">'+modelCount+'</span>')+'</div><div class="army-model-count-hint">'+esc(modelCountHint)+'</div></section>';
+   const modelCountHtml='<section class="army-unit-profile-section army-model-count-section"><div class="army-model-count-row"><strong>Models</strong>'+(modelBounds.canAdd?'<div class="army-model-count-controls"><input class="army-model-count-input" type="number" inputmode="numeric" min="'+modelBounds.min+'" '+(Number.isFinite(modelBounds.max)?'max="'+modelBounds.max+'"':'')+' step="1" value="'+modelCount+'" aria-label="Number of models in '+esc(unit.name)+'" onchange="setArmyEntryModelCount(&quot;'+esc(entry.id)+'&quot;,this.value)" onkeydown="if(event.key===\'Enter\'){this.blur()}"></div>':'<span class="army-model-count-value">'+modelCount+'</span>')+'</div><div class="army-model-count-hint">'+esc(modelCountHint)+'</div></section>';
    const general=hero?'<label class="army-profile-general"><input type="checkbox" '+(armyEntriesGeneral(armies.find(a=>a.id===selectedArmyId),entry.id)?'checked':'')+' onchange="setArmyEntryGeneral(&quot;'+esc(entry.id)+'&quot;,this.checked)"> General <em class="army-profile-cost">free</em></label>':"";
    const rules=unitRuleDetails(profile).map(x=>'<a class="rlink" data-name="'+esc(x.label)+'">'+esc(x.label)+'</a>');
    const customRulesHtml=(profile.customRules||[]).length?'<div class="army-profile-custom-rules"><h5>Custom Special Rules:</h5>'+(profile.customRules||[]).map(x=>'<div><strong>'+esc(x.name)+'</strong>'+(x.desc?': '+esc(x.desc):'')+'</div>').join("")+'</div>':"";
