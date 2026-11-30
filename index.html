@@ -3173,6 +3173,7 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const excludedStartingIds=armyEntryExcludedStartingEquipmentIds(entry,unit);
    const starting=gear.filter(x=>x.included&&!excludedStartingIds.has(x.id)),optional=gear.filter(x=>!x.included&&!exclusiveOptionIds.has(x.id));
    const byGroup=(items,group)=>items.filter(x=>armyEquipmentGroup(x)===group&&!exclusiveOptionIds.has(x.id));
+   const weapon=byGroup(optional,"Weapons"),ranged=byGroup(optional,"Ranged Weapons"),armour=byGroup(optional,"Armour"),additional=byGroup(optional,"Options");
    const baseWeapons=byGroup(starting,"Weapons"),baseRanged=byGroup(starting,"Ranged Weapons"),baseArmour=byGroup(starting,"Armour");
    const weaponsHtml=renderArmyEntryRadioGroup(entry,"Weapons","Weapons",weapon,choices.Weapons,false,baseWeapons);
    const rangedHtml=renderArmyEntryRadioGroup(entry,"Ranged Weapons","Missile Weapons",ranged,choices["Ranged Weapons"],false,baseRanged);
