@@ -3683,19 +3683,32 @@ function renderMagicItems(){
   if(factions.some(f=>f.id===previousFactionId))factionSelect.value=previousFactionId;
  }
  const selectedFactionId=factionSelect?.value||"";
- const sharedHtml=categories.map(type=>{
-  const list=magicItems.filter(x=>x.type===type&&(x.name+" "+x.type+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q)).sort(compareMagicItemPoints);
+ const matchingCommon=x=>(x.name+" "+x.type+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q);
+ const matchingFaction=x=>(x.name+" "+x.type+" "+(x.factionName||"")+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q);
+ const sortTypesByTopPoints=(types,items,filter)=>types.slice().sort((a,b)=>{
+  const maxA=Math.max(0,...items.filter(x=>x.type===a&&filter(x)).map(x=>parsePointCost(x.points??x.cost)));
+  const maxB=Math.max(0,...items.filter(x=>x.type===b&&filter(x)).map(x=>parsePointCost(x.points??x.cost)));
+  return maxB-maxA||types.indexOf(a)-types.indexOf(b)||a.localeCompare(b);
+ });
+ const commonTypes=sortTypesByTopPoints(categories,magicItems,matchingCommon);
+ const factionTypes=sortTypesByTopPoints(categories,factionMagicItems.filter(x=>x.factionId===selectedFactionId),matchingFaction);
+ const sharedHtml=commonTypes.map(type=>{
+  const list=magicItems.filter(x=>x.type===type&&matchingCommon(x)).sort(compareMagicItemPoints);
   const rows=list.map(x=>'<div class="item"><strong><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a></strong><br><small>'+esc(type)+' · '+(x.points==null?"No points listed":esc(x.points)+" pts")+(x.extremelyCommon?" · Extremely Common":"")+'</small>'+'</div>').join("");
   return '<section class="magic-category"><h4 class="magic-category-heading">'+esc(categoryLabels[type])+' ('+list.length+')</h4>'+(rows||'<p class="muted">No items match this search.</p>')+'</section>';
  }).join("");
- const factionGroups=categories.map(type=>{
-  const list=factionMagicItems.filter(x=>x.factionId===selectedFactionId&&x.type===type&&(x.name+" "+x.type+" "+(x.factionName||"")+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q))
+ const factionGroups=factionTypes.map(type=>{
+  const list=factionMagicItems.filter(x=>x.factionId===selectedFactionId&&x.type===type&&matchingFaction(x))
    .sort(compareMagicItemPoints);
   const rows=list.map(x=>'<div class="item"><strong><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a></strong><br><small>'+esc(type)+' · '+esc(x.factionName||"Faction-only")+' · '+(x.points==null?"No points listed":esc(x.points)+" pts")+(x.extremelyCommon?" · Extremely Common":"")+'</small>'+'</div>').join("");
   return '<section class="magic-category"><h4 class="magic-category-heading">'+esc(categoryLabels[type])+' ('+list.length+')</h4>'+(rows||'<p class="muted">No faction items match this search.</p>')+'</section>';
  }).join("");
  const knownTypes=new Set(categories);
- const otherTypes=[...new Set(factionMagicItems.filter(x=>x.factionId===selectedFactionId).map(x=>String(x.type||"Other")).filter(type=>!knownTypes.has(type)))].sort((a,b)=>a.localeCompare(b));
+ const otherTypes=[...new Set(factionMagicItems.filter(x=>x.factionId===selectedFactionId).map(x=>String(x.type||"Other")).filter(type=>!knownTypes.has(type)))].sort((a,b)=>{
+  const maxA=Math.max(0,...factionMagicItems.filter(x=>x.factionId===selectedFactionId&&String(x.type||"Other")===a&&matchingFaction(x)).map(x=>parsePointCost(x.points??x.cost)));
+  const maxB=Math.max(0,...factionMagicItems.filter(x=>x.factionId===selectedFactionId&&String(x.type||"Other")===b&&matchingFaction(x)).map(x=>parsePointCost(x.points??x.cost)));
+  return maxB-maxA||a.localeCompare(b);
+ });
  const otherHtml=otherTypes.map(type=>{
   const list=factionMagicItems.filter(x=>x.factionId===selectedFactionId&&String(x.type||"Other")===type&&(x.name+" "+type+" "+(x.factionName||"")+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q))
    .sort(compareMagicItemPoints);
