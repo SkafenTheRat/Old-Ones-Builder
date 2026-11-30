@@ -360,13 +360,13 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 <main>
 
 <div class="tabs">
-<button class="active" onclick="showTab('units',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Unit Creator</button>
-<button onclick="showTab('catalogue',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Unit Catalogue</button>
-<button onclick="showTab('army',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army</button>
+<button class="active" onclick="showTab('army',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army</button>
 <button onclick="showTab('infamy',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army Lists</button>
-<button data-tab-id="spells" onclick="showTab('spells',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Spells Catalogue</button>
+<button onclick="showTab('catalogue',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Unit Library</button>
 <button onclick="showTab('equipment',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Equipment Library</button>
+<button data-tab-id="spells" onclick="showTab('spells',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Spells Library</button>
 <button onclick="showTab('rules',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Special Rules Library</button>
+<button onclick="showTab('units',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Unit Creator</button>
 <button onclick="showTab('data',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Data Management</button>
 
 </div>
@@ -390,7 +390,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 </div>
 </div>
 
-<section id="units" class="tab">
+<section id="units" class="tab hidden">
 <div class="panel">
 <h2>Unit Creator</h2>
 
@@ -520,7 +520,7 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 
 <section id="catalogue" class="tab hidden">
 <div class="panel">
-<h2>Unit Catalogue</h2>
+<h2>Unit Library</h2>
 <div class="grid">
 <div class="field"><label>Faction</label><select id="filterFaction" onchange="renderUnits()"></select></div>
 <div class="field"><label>Unit Search</label><select id="catalogueUnitSelect" onchange="renderUnits()" disabled><option value="" disabled selected hidden>Select a faction first</option></select></div>
@@ -563,7 +563,7 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 <div class="panel"><h2>Saved Armies of Infamy</h2><div id="infamyList" class="list-scroll"></div></div>
 </section>
 
-<section id="army" class="tab hidden">
+<section id="army" class="tab">
 <div class="panel">
 <h2>Create an Army</h2>
 <p class="muted">Pick a main faction and a points limit. Units are shared across armies. Mercenaries are not a standalone army faction: their units can be added to any other faction's army. Grand Army lists can use all faction units and Mercenaries; an Army of Infamy can restrict access through its Unit Access settings.</p>
@@ -602,7 +602,7 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 
 <section id="spells" class="tab hidden">
 <div class="panel">
-<h2>Spells Catalogue</h2>
+<h2>Spells Library</h2>
 <p class="muted">Browse spells by Lore. The catalogue includes the eight core Lores and the additional faction and army-specific Lores indexed by the Warhammer: The Old World rules index.</p>
 <div class="grid">
 <div class="field"><label>Search Spells</label><input id="spellsSearch" type="search" placeholder="Search a spell or Lore..." oninput="renderSpellCatalogue()"></div>
@@ -4116,7 +4116,7 @@ linkifyNames();
 (function initDraggableTabs(){
  const nav=document.querySelector(".tabs");
  if(!nav)return;
- const orderKey="ow_tab_navigation_order_v1";
+ const orderKey="ow_tab_navigation_order_v2";
  const getButtons=()=>Array.from(nav.querySelectorAll("button"));
  getButtons().forEach(button=>{
   const match=String(button.getAttribute("onclick")||"").match(/showTab\('([^']+)'/);
@@ -4440,7 +4440,7 @@ document.addEventListener("click",event=>{
 });
 
 
-/* ---------- Spells Catalogue: sourced Lore index ---------- */
+/* ---------- Spells Library: sourced Lore index ---------- */
 const SPELL_LORE_DATA = [
  {name:"Battle Magic",slug:"battle-magic",spells:[["Hammerhand","Signature"],["Fireball","1"],["Curse of Arrow Attraction","2"],["Pillar of Fire","3"],["Arcane Urgency","4"],["Oaken Shield","5"],["Curse of Cowardly Flight","6"]]},
  {name:"Daemonology",slug:"daemonology",spells:[["The Summoning","Signature"],["Steed of Shadows","1"],["Gathering Darkness","2"],["Daemonic Familiars","3"],["Daemonic Vessel","4"],["Vortex of Chaos","5"],["Daemonic Vigour","6"]]},
