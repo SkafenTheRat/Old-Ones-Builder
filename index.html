@@ -2156,7 +2156,7 @@ return `<article class="unit-card compact">
 </div>
 </header>
 <table class="stat-table"><thead><tr>${statHead}</tr></thead><tbody><tr>${statBody}</tr></tbody></table>
-<p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}</p>
+<p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}${profile.isNamedCharacter?' · <strong>Named Character</strong>':""}</p>
 <p class="compact-line"><strong>Equipment:</strong> ${included.length?included.map(e=>esc(e.name)).join(", "):"—"}</p>
 ${magicItems.length?'<p class="compact-line"><strong>Magic Items:</strong> '+magicItems.map(e=>esc(e.name)).join(", ")+'</p>':""}
 ${mutations.length?'<p class="compact-line"><strong>Chaos Mutations:</strong> '+mutations.map(e=>esc(e.name)).join(", ")+'</p>':""}
@@ -2285,7 +2285,7 @@ function exportUnitsPdf() {
   if(!resolved.length){alert("This army has no units to export yet.");return;}
   const totalModels=resolved.reduce((sum,x)=>sum+x.qty,0),points=armyTotal(army);
   title="Army List";
-  subtitle=esc(army.name)+" · "+esc(faction?.name||"Unknown faction")+" · "+esc(infamy?.name||"Grand Army")+" · "+totalModels+" model entr"+(totalModels===1?"y":"ies")+" · "+points+(army.pointsLimit?" / "+parsePointCost(army.pointsLimit):"")+" pts";
+  subtitle=esc(army.name)+" · "+esc(faction?.name||"Unknown faction")+" · "+esc(army.compositionFormat||"Open War")+" · "+esc(infamy?.name||"Grand Army")+" · "+totalModels+" model entr"+(totalModels===1?"y":"ies")+" · "+points+(army.pointsLimit?" / "+parsePointCost(army.pointsLimit):"")+" pts";
   entryCount=resolved.length;
   body=unitCategoryGroups(resolved,item=>item.unit).map(group=>'<section class="unit-category-group"><h2 class="pdf-category-heading">'+esc(group.name)+'</h2>'+group.items.map(({unit,qty,entryCost,profile})=>'<div class="roster-entry"><div class="roster-entry-heading"><strong>'+qty+' × '+esc(unit.name)+'</strong><span>'+entryCost+' pts total</span></div>'+buildPdfUnitCard(profile,compact)+'</div>').join("")+'</section>').join("");
   fileName="army_"+String(army.name||"list").replace(/[^a-z0-9]+/gi,"_").toLowerCase();
@@ -2590,6 +2590,7 @@ function armyIsNamedCharacter(unit){
 function armyTroopTypeStrengthPerModel(unit){
  const type=String(unit?.troopType||"").toLowerCase();
  if(!type)return null;
+ if(type.includes("/")||type.includes(",")||type.includes("mixed"))return null;
  if(type.includes("swarm"))return 3;
  if(type.includes("monstrous infantry")||type.includes("monstrous cavalry"))return 3;
  if(type.includes("war beast"))return 1;
@@ -2718,12 +2719,13 @@ function armyCompositionValidationRows(army,armyList){
  else if(generals.length!==1)add("General",generals.length?"Select exactly one General.":"Select the General on a Character profile.",false,true);
  else{
   const generalUnit=generals[0].unit;
-  const leadership=characters.map(x=>Number.parseInt(x.unit.stats?.Ld,10)).filter(Number.isFinite);
-  const highest=leadership.length?Math.max(...leadership):null;
+  const leadership=characters.map(x=>Number.parseInt(x.unit.stats?.Ld,10));
+  const allLeadershipKnown=leadership.every(Number.isFinite);
+  const highest=allLeadershipKnown&&leadership.length?Math.max(...leadership):null;
   const selectedLd=Number.parseInt(generalUnit.stats?.Ld,10);
   if(armyUnitHasLoner(generalUnit))add("General","A character with Loner cannot be the General.",false,false);
   else if(highest!==null&&Number.isFinite(selectedLd)&&selectedLd<highest)add("General","The General must have the highest Leadership in the army.",false,false);
-  else if(highest===null)add("General","General selected; Leadership cannot be checked because one or more Character profiles have no numeric Ld.",false,true);
+  else if(highest===null||!Number.isFinite(selectedLd))add("General","General selected; highest Leadership cannot be verified because one or more Character profiles have no numeric Ld.",false,true);
   else add("General","Valid General selected (highest Leadership: "+highest+").",true,false);
  }
  const categoryPoints={Characters:0,Core:0,Special:0,Rare:0,Mercenaries:0};
@@ -2983,6 +2985,7 @@ function renderArmyEntriesByCategory(entries){
    const desc=String(unit.desc||"").trim(),note=desc&&!/(magic items?|chaos mutations?).*up to\\s*\\d+/i.test(desc)?'<p class="army-unit-note">'+esc(desc)+'</p>':"";
    let html='<article class="army-unit-profile"><header class="army-unit-profile-header"><button type="button" class="army-unit-profile-close" title="Remove unit from army" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">×</button><div><div class="army-unit-profile-title">'+esc(unit.name)+'</div><div class="army-unit-profile-points"><span id="entryCost-'+esc(entry.id)+'">'+points+'</span> pts</div></div></header>';
    html+=note+'<table class="army-unit-stats"><thead><tr><th>Model</th>'+statHead+'</tr></thead><tbody><tr><td>'+esc(unit.name)+'</td>'+statBody+'</tr></tbody></table>';
+   if(unit.isNamedCharacter)html+='<div class="muted" style="margin:-5px 0 8px"><b>Named Character</b></div>';
    if(unit.baseSize||unit.unitSize||unit.troopType)html+='<div class="muted" style="margin:-5px 0 8px">Base: '+esc(unit.baseSize||"—")+' · Unit Size: '+esc(unit.unitSize||"—")+' · '+esc(unit.troopType||"—")+'</div>';
    if(Array.isArray(unit.wizardLores)&&unit.wizardLores.length)html+='<div class="muted" style="margin:-5px 0 8px"><b>Wizard Lores:</b> '+unit.wizardLores.map(esc).join(", ")+'</div>';
    html+=general+equipmentHtml+optionalHtml+rulesHtml+'</article>';
@@ -3027,7 +3030,7 @@ const factionName=factions.find(f=>f.id===army.factionId)?.name||"";
 const armyListName=infamy?infamy.name:"Grand Army / standard list";
 const armyListNameHtml=infamy?'<a href="#" class="armylistlink" data-army-list-id="'+esc(infamy.id)+'">'+esc(armyListName)+'</a>':esc(armyListName);
 builder.innerHTML=`
-<p class="muted">${esc(army.name)} · ${esc(factionName)} · ${armyListNameHtml}</p>
+<p class="muted">${esc(army.name)} · ${esc(factionName)} · ${esc(army.compositionFormat||"Open War")} · ${armyListNameHtml}</p>
 ${infamy?.rulesText?'<div class="notice">'+esc(infamy.rulesText)+'</div>':''}
 <div id="armyCost" class="notice${over?" over-limit":""}">${limit>0?`${total} / ${limit} pts${over?" · over the limit":""}`:`${total} pts · no points limit`}</div>
 ${renderArmyCompositionCheck(army,infamy)}
