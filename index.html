@@ -430,6 +430,14 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
  <div class="field" id="wizardUpgradeField4"><label>Additional cost to upgrade to Wizard Level 4 (pts)</label><input id="uWizardUpgrade4" type="number" min="0" step="1" placeholder="0"></div>
 </div>
 <p class="muted">The selected starting level is included in the unit's base cost. Only upgrades above that level can be purchased; each higher level adds its own upgrade cost.</p>
+<div id="wizardLoreSection" class="hidden">
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
+  <div class="field"><label>Available Lores</label><select id="uWizardLoreChoice"><option value="">Select a Lore...</option></select></div>
+  <div class="field"><button type="button" onclick="addWizardLore()">Add Lore</button></div>
+ </div>
+ <div id="selectedWizardLores" class="list-scroll"></div>
+ <p class="muted">Add every Lore this unit can use. You can select more than one.</p>
+</div>
 <h3>Equipment</h3>
 <p class="muted">Included equipment is part of the unit and adds no points. Mark an item as a paid option to set its price — it is chosen later, when you build an army.</p>
 <div id="unitEquipmentPicker" class="rule-grid"></div>
@@ -821,6 +829,7 @@ let pendingCustomRules = [];
 let pendingCustomEquipment = [];
 let pendingMagicItems = [];
 let pendingChaosMutations = [];
+let pendingWizardLores = [];
 let editingRuleIds = [];
 let editingRuleValues = {};
 let editingRuleFactions = {};
@@ -1538,14 +1547,40 @@ const selected=new Set(selectedIds||[]);
 return rules.concat(factionRules.filter(r=>r.factionId===factionId||selected.has(r.id))).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
 }
 
+function renderWizardLoreSelector(){
+ const select=document.getElementById("uWizardLoreChoice");
+ if(select){
+  const current=select.value;
+  const loreData=typeof SPELL_LORE_DATA!=="undefined"?SPELL_LORE_DATA:[];
+  select.innerHTML='<option value="">Select a Lore...</option>'+loreData.map(lore=>'<option value="'+esc(lore.name)+'">'+esc(lore.name)+'</option>').join("");
+  if(current&&!pendingWizardLores.includes(current))select.value=current;
+ }
+ const list=document.getElementById("selectedWizardLores");
+ if(list)list.innerHTML=pendingWizardLores.map(lore=>'<div class="item"><div class="item-head"><strong>'+esc(lore)+'</strong><button type="button" class="danger" onclick="removeWizardLore(&quot;'+esc(lore)+'&quot;)">Remove</button></div></div>').join("")||'<p class="muted">No Lores selected.</p>';
+}
+function addWizardLore(){
+ const select=document.getElementById("uWizardLoreChoice");
+ const lore=select?.value||"";
+ if(!lore)return;
+ if(!pendingWizardLores.includes(lore))pendingWizardLores.push(lore);
+ select.value="";
+ renderWizardLoreSelector();
+}
+function removeWizardLore(name){
+ pendingWizardLores=pendingWizardLores.filter(lore=>lore!==name);
+ renderWizardLoreSelector();
+}
 function renderWizardUpgradeFields(){
  const base=Math.max(0,Math.min(4,parseInt(document.getElementById("uWizardLevel")?.value,10)||0));
  const fields=document.getElementById("wizardUpgradeFields");
  if(fields)fields.classList.toggle("hidden",base===0);
+ const loreSection=document.getElementById("wizardLoreSection");
+ if(loreSection)loreSection.classList.toggle("hidden",base===0);
  [2,3,4].forEach(level=>{
   const field=document.getElementById("wizardUpgradeField"+level);
   if(field)field.classList.toggle("hidden",base===0||level<=base);
  });
+ renderWizardLoreSelector();
 }
 
 function renderUnitCostSummary() {
@@ -1748,6 +1783,7 @@ wizardLevelUpgradeCosts:{
  3:parsePointCost(document.getElementById("uWizardUpgrade3").value),
  4:parsePointCost(document.getElementById("uWizardUpgrade4").value)
 },
+wizardLores:Math.max(0,parseInt(document.getElementById("uWizardLevel").value,10)||0)>0?[...pendingWizardLores]:[],
 ruleIds:[...editingRuleIds].sort((a,b)=>String(ruleById(a)?.name||a).localeCompare(String(ruleById(b)?.name||b),undefined,{sensitivity:"base"})),
 ruleValues:{...editingRuleValues},
 ruleFactions:{...editingRuleFactions},
@@ -1791,7 +1827,7 @@ function resetUnitForm() {
 ["uName","uPoints","uDesc","editUnitId","uBaseSize","uUnitSize","uWizardUpgrade2","uWizardUpgrade3","uWizardUpgrade4","unitMagicItemLimit","unitChaosMutationLimit","sM","sWS","sBS","sS","sT","sW","sI","sA","sLd","customRuleName","customRuleDesc","unitCustomEquipmentEditId","unitCustomEquipmentName","unitCustomEquipmentDesc","unitCustomEquipmentRange","unitCustomEquipmentStrength","unitCustomEquipmentAp","unitCustomEquipmentSpecialRules","unitCustomEquipmentNotes"].forEach(id=>document.getElementById(id).value="");
 document.getElementById("uCategory").value="Core";
 document.getElementById("uTroopType").value="";
-document.getElementById("uWizardLevel").value="0";renderWizardUpgradeFields();
+document.getElementById("uWizardLevel").value="0";pendingWizardLores=[];renderWizardUpgradeFields();
 pendingCustomRules=[];pendingCustomEquipment=[];pendingMagicItems=[];pendingChaosMutations=[];resetUnitCustomEquipmentForm();updateUnitCreatorFactionSections();
 document.getElementById("unitMagicItemName").value="";document.getElementById("unitMagicItemDesc").value="";document.getElementById("unitChaosMutationName").value="";document.getElementById("unitChaosMutationDesc").value="";renderUnitSpecialLists();
 editingRuleIds=[];editingRuleValues={};editingRuleFactions={};editingBasicEquipmentIds=[];editingOptionCosts={};
@@ -1814,6 +1850,7 @@ document.getElementById("uWizardLevel").value=String(Math.max(0,Math.min(4,parse
 document.getElementById("uWizardUpgrade2").value=u.wizardLevelUpgradeCosts?.[2]??"";
 document.getElementById("uWizardUpgrade3").value=u.wizardLevelUpgradeCosts?.[3]??"";
 document.getElementById("uWizardUpgrade4").value=u.wizardLevelUpgradeCosts?.[4]??"";
+pendingWizardLores=Array.isArray(u.wizardLores)?[...u.wizardLores]:[];
 renderWizardUpgradeFields();
 document.getElementById("unitMagicItemLimit").value=u.magicItemLimit??"";
 document.getElementById("unitChaosMutationLimit").value=u.chaosMutationLimit??"";
@@ -1922,7 +1959,7 @@ return `
 <div class="muted"><b>Base Size:</b> ${esc(u.baseSize||"Not set")}</div>
 <div class="muted"><b>Unit Size:</b> ${esc(u.unitSize||"Not set")}</div>
 <div class="muted"><b>Troop Type:</b> ${esc(u.troopType||"Not set")}</div>
-${Number(u.wizardLevel)>0?'<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>':""}
+${Number(u.wizardLevel)>0?'<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>'+(Array.isArray(u.wizardLores)&&u.wizardLores.length?'<div class="muted"><b>Wizard Lores:</b> '+u.wizardLores.map(esc).join(", ")+'</div>':"'):""}
 <div class="muted"><b>Equipment:</b> ${(profileUnit.basicEquipmentIds||[]).map(id=>equipmentById(id)).filter(Boolean).map(e=>`<span class="tag">${esc(e.name)}</span>`).join("")||"—"}</div>
 ${(profileUnit.optionEquipment||[]).some(o=>equipmentById(o.id))?'<div class="muted" style="margin-top:6px"><b>Paid Options:</b> '+(profileUnit.optionEquipment||[]).map(o=>{
 const item=equipmentById(o.id);
@@ -2073,6 +2110,7 @@ const mutations=selectedMutations.length
  :definedMutations;
 const magicItems=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item"));
 const wizardLevel=Number(profile.armySelectedWizardLevel??profile.wizardLevel??0);
+const wizardLores=Array.isArray(profile.wizardLores)?profile.wizardLores:[];
 const points=parsePointCost(profile.points);
 const statHead=stats.map(k=>'<th>'+k+'</th>').join("");
 const statBody=stats.map(k=>'<td>'+esc((profile.stats||{})[k]||"-")+'</td>').join("");
@@ -2087,7 +2125,7 @@ return `<article class="unit-card compact">
 </div>
 </header>
 <table class="stat-table"><thead><tr>${statHead}</tr></thead><tbody><tr>${statBody}</tr></tbody></table>
-<p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}</p>
+<p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}</p>
 <p class="compact-line"><strong>Equipment:</strong> ${included.length?included.map(e=>esc(e.name)).join(", "):"—"}</p>
 ${magicItems.length?'<p class="compact-line"><strong>Magic Items:</strong> '+magicItems.map(e=>esc(e.name)).join(", ")+'</p>':""}
 ${mutations.length?'<p class="compact-line"><strong>Chaos Mutations:</strong> '+mutations.map(e=>esc(e.name)).join(", ")+'</p>':""}
@@ -2623,6 +2661,7 @@ function renderArmyEntriesByCategory(entries){
    let html='<article class="army-unit-profile"><header class="army-unit-profile-header"><button type="button" class="army-unit-profile-close" title="Remove unit from army" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">×</button><div><div class="army-unit-profile-title">'+esc(unit.name)+'</div><div class="army-unit-profile-points"><span id="entryCost-'+esc(entry.id)+'">'+points+'</span> pts</div></div></header>';
    html+=note+'<table class="army-unit-stats"><thead><tr><th>Model</th>'+statHead+'</tr></thead><tbody><tr><td>'+esc(unit.name)+'</td>'+statBody+'</tr></tbody></table>';
    if(unit.baseSize||unit.unitSize||unit.troopType)html+='<div class="muted" style="margin:-5px 0 8px">Base: '+esc(unit.baseSize||"—")+' · Unit Size: '+esc(unit.unitSize||"—")+' · '+esc(unit.troopType||"—")+'</div>';
+   if(Array.isArray(unit.wizardLores)&&unit.wizardLores.length)html+='<div class="muted" style="margin:-5px 0 8px"><b>Wizard Lores:</b> '+unit.wizardLores.map(esc).join(", ")+'</div>';
    html+=general+equipmentHtml+optionalHtml+rulesHtml+'</article>';
    return html;
   }).join("");
