@@ -3031,7 +3031,7 @@ const allowed=infamy?.allowedUnitIds||[];
 const factionUnits=units.filter(u=>unitAllowedInArmyList(u,army,infamy));
 const ownFactionUnits=factionUnits.filter(u=>u.factionId===army.factionId);
 const mercenaryUnits=factionUnits.filter(isMercenaryUnit);
-const unitOption=u=>'<option value="'+esc(u.id)+'">'+esc(u.name)+' · '+(parsePointCost(u.points)*armyUnitMinimumModels(u))+' pts ('+armyUnitMinimumModels(u)+' models min.)</option>';
+const unitOption=u=>{const modelCount=armyUnitMinimumModels(u);return '<option value="'+esc(u.id)+'">'+(modelCount>1?modelCount+' ':'')+esc(u.name)+' · '+(parsePointCost(u.points)*modelCount)+' pts</option>';};
 const pickerCategories=["Characters","Core","Special","Rare","Mercenaries"];
 const unitPickerHtml=pickerCategories.map(category=>{
  const categoryUnits=category==="Mercenaries"?mercenaryUnits:ownFactionUnits.filter(unit=>armyCompositionCategory(unit)===category);
