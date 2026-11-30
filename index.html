@@ -334,6 +334,8 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 .spell-detail-link{color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .spell-detail-link:hover{color:#fff}
 .spell-stats-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.spell-vortex-movement{margin:0 0 12px;padding:9px 10px;background:#30271e;border-left:3px solid var(--gold);border-radius:3px;font-size:12px;line-height:1.45}
+.spell-vortex-movement strong{color:var(--gold)}
 .spell-stats-row.has-template{grid-template-columns:repeat(4,minmax(0,1fr))}
 .spell-stat{min-width:0;padding:10px;background:#28221d;border:1px solid #55432e;border-radius:5px}
 .spell-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
@@ -4481,12 +4483,13 @@ document.addEventListener("click",function(event){
  const url=spellLink.href;
  if(typeof pushCurrentModal==="function")pushCurrentModal();
  const detail=SPELL_RULE_DETAILS[lore]?.[name];
- const template=detail&&detail[0]==="Magical Vortex"?SPELL_VORTEX_TEMPLATE_SIZES[lore]?.[name]:"";
+ const isVortex=!!(detail&&detail[0]==="Magical Vortex");
+ const template=isVortex?SPELL_VORTEX_TEMPLATE_SIZES[lore]?.[name]:"";
+ const movement=isVortex?SPELL_VORTEX_MOVEMENT[lore]?.[name]:"";
  document.getElementById("mTitle").textContent=name;
  let body="";
  if(detail){
-  body='<div class="spell-stats-row'+(template?' has-template':'')+'"><div class="spell-stat"><span>Type</span><strong>'+esc(detail[0])+'</strong></div><div class="spell-stat"><span>Range</span><strong>'+esc(detail[2])+'</strong></div><div class="spell-stat"><span>Casting Value</span><strong>'+esc(detail[1])+'</strong></div>'+(template?'<div class="spell-stat"><span>Template</span><strong>'+esc(template)+'</strong></div>':"")+'</div><div class="spell-effect"><h4>Effect</h4><p>'+esc(detail[3])+'</p></div>';
- }else{
+  body='<div class="spell-stats-row'+(template?' has-template':'')+'"><div class="spell-stat"><span>Type</span><strong>'+esc(detail[0])+'</strong></div><div class="spell-stat"><span>Range</span><strong>'+esc(detail[2])+'</strong></div><div class="spell-stat"><span>Casting Value</span><strong>'+esc(detail[1])+'</strong></div>'+(template?'<div class="spell-stat"><span>Template</span><strong>'+esc(template)+'</strong></div>':"")+'</div>'+(movement?'<p class="spell-vortex-movement"><strong>Movement:</strong> '+esc(movement)+'</p>':"")+'<div class="spell-effect"><h4>Effect</h4><p>'+esc(detail[3])+'</p></div>'; }else{
   body='<p class="muted">Spell details are not available in the local catalogue yet.</p>';
  }
  body+='<p class="spell-source-link"><a href="'+esc(url)+'" target="_blank" rel="noopener">Open full spell entry in TOW Index</a></p>';
@@ -4705,6 +4708,26 @@ const SPELL_VORTEX_TEMPLATE_SIZES = {
 "Lore of the Shadowlands":{"Vortex of Darkness":'Small (3")'},
 "Lore of the Wilds":{"Spiteful Torrent":'Small (3")'},
 "Lore of Troll Magic":{"Foetid Whirlpool":'Small (3")'}
+};
+
+const SPELL_VORTEX_MOVEMENT = {
+"Battle Magic":{"Pillar of Fire":'At the start of each turn, the template scatters D6" in a random direction.'},
+"Daemonology":{"Vortex of Chaos":'At the start of each turn, the template scatters D6" in a random direction.'},
+"Dark Magic":{"Phantasmagoria":"The template does not move or scatter."},
+"Elementalism":{"Summon Elemental Spirit":'At the start of each turn, the template scatters D6" in a random direction.'},
+"High Magic":{"Tempest":"The template does not move or scatter."},
+"Illusion":{"Column of Crystal":"The template does not move or scatter."},
+"Necromancy":{"Spiritual Vortex":"The template does not move or scatter."},
+"Waaagh! Magic":{"Foot of Gork (or Mork)":'At the start of each turn, the template scatters 2D6" in a random direction.'},
+"Lore of Athel Loren":{"Tree Singing":"The template does not move or scatter."},
+"Lore of Daemons":{"Plague Wind":'At the start of each turn, the template moves D6" in a random direction.'},
+"Lore of Lustria":{"Monsoon":'At the start of each turn, the template moves D6" in a random direction.'},
+"Lore of Naggaroth":{"Black Horror":'At the start of each turn, the template moves 2D6" in a random direction.'},
+"Lore of Primal Magic":{"Primordial Gloom":"The template does not move or scatter.","'Neath The Shaden Wodespan":"The template does not move or scatter."},
+"Lore of the Horned Rat":{"Cloud of Corruption":"The template does not move or scatter."},
+"Lore of the Shadowlands":{"Vortex of Darkness":'At the start of each turn, the template scatters D6" in a random direction.'},
+"Lore of the Wilds":{"Spiteful Torrent":'At the start of each turn, the template scatters D6" in a random direction.'},
+"Lore of Troll Magic":{"Foetid Whirlpool":'At the start of each turn, the template scatters D6" in a random direction.'}
 };
 
 function renderSpellCatalogue(){
