@@ -3267,10 +3267,7 @@ ${infamy?.rulesText?'<div class="notice">'+esc(infamy.rulesText)+'</div>':''}
 <div id="armyCost" class="notice${over?" over-limit":""}">${limit>0?`${total} / ${limit} pts${over?" · over the limit":""}`:`${total} pts · no points limit`}</div>
 ${renderArmyCompositionCheck(army,infamy)}
 <p class="muted">Your added units are shown in each category. Use Add to browse units available for that category.</p>
-<div class="army-unit-picker-grid">${unitPickerHtml}</div>
-<div style="margin-top:14px">
-${renderArmyEntriesByCategory(army.entries||[])}
-</div>`;
+<div class="army-unit-picker-grid">${unitPickerHtml}</div>`;
 }
 
 function refreshArmyInfamyOptions() {
