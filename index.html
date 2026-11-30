@@ -1472,6 +1472,16 @@ const n=Number(value);
 return Number.isFinite(n)&&n>0?n:0;
 }
 
+function compareMagicItemPoints(a,b){
+ const pointsA=parsePointCost(typeof a==="object"&&a!==null?(a.points??a.cost):0);
+ const pointsB=parsePointCost(typeof b==="object"&&b!==null?(b.points??b.cost):0);
+ const nameA=typeof a==="string"?a:String(a?.name||"");
+ const nameB=typeof b==="string"?b:String(b?.name||"");
+ return pointsB-pointsA||nameA.localeCompare(nameB,undefined,{sensitivity:"base"});
+}
+function sortMagicItemsByPoints(items){return [...(items||[])].sort(compareMagicItemPoints);}
+
+
 function equipmentById(id) {
 return equipment.find(e=>e.id===id)||factionEquipment.find(e=>e.id===id)||null;
 }
@@ -1639,7 +1649,7 @@ else pendingChaosMutations=pendingChaosMutations.filter(x=>x.id!==id);
 renderUnitSpecialLists();
 }
 function renderUnitSpecialLists(){
-const render=(items,key,target)=>{const el=document.getElementById(target);if(!el)return;el.innerHTML=items.map(x=>'<div class="item"><div class="item-head"><strong>'+esc(x.name)+'</strong><button type="button" class="danger" onclick="removeUnitListItem(\''+key+'\',\''+esc(x.id)+'\')">Remove</button></div>'+(x.desc?'<p class="muted">'+esc(x.desc)+'</p>':'')+'</div>').join("")||'<p class="muted">No entries added.</p>';};
+const render=(items,key,target)=>{const el=document.getElementById(target);if(!el)return;const ordered=key==="magicItems"?sortMagicItemsByPoints(items):items;el.innerHTML=ordered.map(x=>'<div class="item"><div class="item-head"><strong>'+esc(x.name)+'</strong><button type="button" class="danger" onclick="removeUnitListItem(\''+key+'\',\''+esc(x.id)+'\')">Remove</button></div>'+(x.desc?'<p class="muted">'+esc(x.desc)+'</p>':'')+'</div>').join("")||'<p class="muted">No entries added.</p>';};
 render(pendingMagicItems,"magicItems","pendingUnitMagicItems");render(pendingChaosMutations,"chaosMutations","pendingUnitChaosMutations");
 }
 function saveUnit() {
@@ -1851,7 +1861,7 @@ const item=equipmentById(o.id);
 return item?`<span class="tag option">${esc(item.name)} (+${parsePointCost(o.cost)} pts)</span>`:"";
 }).join("")+'</div>':""}
 
-${unitItemList(u,"magicItems","magic item").length?'<div><b>Magic Items</b>'+renderUnitSimpleItems(unitItemList(u,"magicItems","magic item"))+'</div>':""}
+${unitItemList(u,"magicItems","magic item").length?'<div><b>Magic Items</b>'+renderUnitSimpleItems(sortMagicItemsByPoints(unitItemList(u,"magicItems","magic item")))+'</div>':""}
 ${unitItemList(u,"chaosMutations","chaos mutation").length?'<div style="margin-top:8px"><b>Chaos Mutations</b>'+renderUnitSimpleItems(unitItemList(u,"chaosMutations","chaos mutation"))+'</div>':""}
 
 ${(u.customRules||[]).length?'<div class="muted" style="margin-top:8px"><b>Custom Special Rules:</b>'+ (u.customRules||[]).map(r=>'<div><b>'+esc(r.name)+'</b>'+(r.desc?': '+esc(r.desc):"")+'</div>').join("")+'</div>':""}
@@ -1993,7 +2003,7 @@ const selectedMutations=Array.isArray(profile.armySelectedChaosMutations)?profil
 const mutations=selectedMutations.length
  ?selectedMutations.filter(x=>definedMutations.some(y=>String(y.id||y.name)===String(x.id||x.name)||String(y.name).toLowerCase()===String(x.name).toLowerCase()))
  :definedMutations;
-const magicItems=Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item");
+const magicItems=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item"));
 const points=parsePointCost(profile.points);
 const statHead=stats.map(k=>'<th>'+k+'</th>').join("");
 const statBody=stats.map(k=>'<td>'+esc((profile.stats||{})[k]||"-")+'</td>').join("");
@@ -2244,7 +2254,7 @@ function armyMagicItemsForUnit(unit){
  const all=[...(magicItems||[]).map(x=>({...x,armySource:"common"})),...(factionMagicItems||[]).filter(x=>x.factionId===unit.factionId).map(x=>({...x,armySource:"faction"}))],seen=new Set(),items=[];
  all.forEach(item=>{const key=String(item.name||"").toLowerCase();if(!key||seen.has(key)||(item.type==="Magic Standard"&&!["bestigor-herd","minotaur-herd","centigor-herd","wargor"].includes(String(unit.sourceKey||"").split(":")[1])))return;const points=parsePointCost(item.points);if(points>parsePointCost(unit.magicItemLimit))return;seen.add(key);items.push({...item,points});});
  unitItemList(unit,"magicItems","magic item").forEach((item,i)=>{const key=String(item.name||"").toLowerCase(),points=parsePointCost(item.points??item.cost);if(key&&!seen.has(key)&&points<=parsePointCost(unit.magicItemLimit)){seen.add(key);items.push({...item,id:item.id||"unit_magic_"+i,type:item.type||"Magic Item",points,armySource:"unit"});}});
- return items.sort((a,b)=>String(a.type||"").localeCompare(String(b.type||""))||String(a.name||"").localeCompare(String(b.name||"")));
+ return items.sort(compareMagicItemPoints);
 }
 function armyChaosMutationsForUnit(unit){
  const cap=parsePointCost(unit.chaosMutationLimit);if(!cap)return [];
@@ -2356,11 +2366,12 @@ function renderArmyMagicItemPicker(entry,list,chosen){
   const available=list.filter(x=>(x.armySource||"common")===source.key&&!chosen.has(String(x.id)));
   if(!available.length)return "";
   const typeNames=[...new Set(available.map(x=>String(x.type||"Other Magic Items")))].sort((a,b)=>{
-   const ai=typeOrder.indexOf(a),bi=typeOrder.indexOf(b);
-   return (ai<0?99:ai)-(bi<0?99:bi)||a.localeCompare(b);
+   const maxA=Math.max(0,...available.filter(x=>String(x.type||"Other Magic Items")===a).map(x=>parsePointCost(x.points??x.cost)));
+   const maxB=Math.max(0,...available.filter(x=>String(x.type||"Other Magic Items")===b).map(x=>parsePointCost(x.points??x.cost)));
+   return maxB-maxA||typeOrder.indexOf(a)-typeOrder.indexOf(b)||a.localeCompare(b);
   });
   const categories=typeNames.map(type=>{
-   const items=available.filter(x=>String(x.type||"Other Magic Items")===type).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+   const items=available.filter(x=>String(x.type||"Other Magic Items")===type).sort(compareMagicItemPoints);
    const rows=items.map(x=>'<div class="army-profile-magic-option"><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a><span class="army-profile-cost">'+parsePointCost(x.points)+' pts</span><button type="button" onclick="addArmyEntrySpecialItemById(&quot;'+esc(entry.id)+'&quot;,&quot;magicItems&quot;,&quot;'+esc(x.id)+'&quot;)">Add</button></div>').join("");
    return '<details class="army-profile-magic-category"><summary><strong>'+esc(armyMagicItemTypeLabel(type))+'</strong></summary><div class="army-profile-magic-category-body">'+rows+'</div></details>';
   }).join("");
@@ -3673,13 +3684,13 @@ function renderMagicItems(){
  }
  const selectedFactionId=factionSelect?.value||"";
  const sharedHtml=categories.map(type=>{
-  const list=magicItems.filter(x=>x.type===type&&(x.name+" "+x.type+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q)).sort((a,b)=>(Number(b.points)||0)-(Number(a.points)||0)||String(a.name||"").localeCompare(String(b.name||"")));
+  const list=magicItems.filter(x=>x.type===type&&(x.name+" "+x.type+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q)).sort(compareMagicItemPoints);
   const rows=list.map(x=>'<div class="item"><strong><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a></strong><br><small>'+esc(type)+' · '+(x.points==null?"No points listed":esc(x.points)+" pts")+(x.extremelyCommon?" · Extremely Common":"")+'</small>'+'</div>').join("");
   return '<section class="magic-category"><h4 class="magic-category-heading">'+esc(categoryLabels[type])+' ('+list.length+')</h4>'+(rows||'<p class="muted">No items match this search.</p>')+'</section>';
  }).join("");
  const factionGroups=categories.map(type=>{
   const list=factionMagicItems.filter(x=>x.factionId===selectedFactionId&&x.type===type&&(x.name+" "+x.type+" "+(x.factionName||"")+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q))
-   .sort((a,b)=>(Number(b.points)||0)-(Number(a.points)||0)||String(a.name||"").localeCompare(String(b.name||"")));
+   .sort(compareMagicItemPoints);
   const rows=list.map(x=>'<div class="item"><strong><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a></strong><br><small>'+esc(type)+' · '+esc(x.factionName||"Faction-only")+' · '+(x.points==null?"No points listed":esc(x.points)+" pts")+(x.extremelyCommon?" · Extremely Common":"")+'</small>'+'</div>').join("");
   return '<section class="magic-category"><h4 class="magic-category-heading">'+esc(categoryLabels[type])+' ('+list.length+')</h4>'+(rows||'<p class="muted">No faction items match this search.</p>')+'</section>';
  }).join("");
@@ -3687,7 +3698,7 @@ function renderMagicItems(){
  const otherTypes=[...new Set(factionMagicItems.filter(x=>x.factionId===selectedFactionId).map(x=>String(x.type||"Other")).filter(type=>!knownTypes.has(type)))].sort((a,b)=>a.localeCompare(b));
  const otherHtml=otherTypes.map(type=>{
   const list=factionMagicItems.filter(x=>x.factionId===selectedFactionId&&String(x.type||"Other")===type&&(x.name+" "+type+" "+(x.factionName||"")+" "+(x.desc||"")+" "+(x.rules||"")+" "+(x.notes||"")).toLowerCase().includes(q))
-   .sort((a,b)=>(Number(b.points)||0)-(Number(a.points)||0)||String(a.name||"").localeCompare(String(b.name||"")));
+   .sort(compareMagicItemPoints);
   const rows=list.map(x=>'<div class="item"><strong><a class="magiclink" data-id="'+esc(x.id)+'">'+esc(x.name)+'</a></strong><br><small>'+esc(type)+' · '+esc(x.factionName||"Faction-only")+' · '+(x.points==null?"No points listed":esc(x.points)+" pts")+'</small>'+'</div>').join("");
   return '<section class="magic-category"><h4 class="magic-category-heading">'+esc(type)+' ('+list.length+')</h4>'+(rows||'<p class="muted">No faction items match this search.</p>')+'</section>';
  }).join("");
