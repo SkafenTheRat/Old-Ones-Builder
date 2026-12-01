@@ -1652,17 +1652,17 @@ function setUnitRuleBearer(id,bearer){
  editingRuleBearers[id]=bearer==='mount'?'mount':'rider';renderUnitRulePicker();
 }
 function renderUnitRulePicker(){
- const factionId=document.getElementById('uFaction')?.value||'',visibleRules=rulesForFaction(factionId,editingRuleIds);
- const el=document.getElementById('unitRulePicker');if(!el)return;
+ const factionId=document.getElementById("uFaction")?.value||"",visibleRules=rulesForFaction(factionId,editingRuleIds);
+ const el=document.getElementById("unitRulePicker");if(!el)return;
  el.innerHTML=visibleRules.map(r=>{
-  const selected=editingRuleIds.includes(r.id),value=editingRuleValues[r.id]||'',needsValue=r.hasParameter||parameterRules.includes(r.name);
+  const selected=editingRuleIds.includes(r.id),value=editingRuleValues[r.id]||"",needsValue=r.hasParameter||parameterRules.includes(r.name);
   let html='<div class="rule-option">';
-  html+='<button type="button" class="choice-button rule-choice '+(selected?'selected':'')+'" aria-pressed="'+selected+'" onclick=\\'if(!event.target.closest(".rule-name-link"))toggleUnitRule("'+esc(r.id)+'")\\'><span class="choice-main"><strong><a class="rlink rule-name-link" data-name="'+esc(r.name)+'">'+esc(r.name)+'</a></strong></span><span class="choice-status">'+(selected?'Selected':'Select')+'</span></button>';
-  if(r.name==='Hatred')html+='<select class="rule-value" aria-label="Hated faction" onchange=\\'updateRuleFaction("'+esc(r.id)+'",this.value)\\'><option value="" disabled selected hidden>Select hated faction</option>'+factions.map(f=>'<option value="'+esc(f.id)+'" '+(editingRuleFactions[r.id]===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select>';
-  if(needsValue)html+='<input type="text" class="rule-value" placeholder="Value, e.g. 2, D3, 10..." value="'+esc(value)+'" oninput=\\'updateRuleValue("'+esc(r.id)+'",this.value)\\'>';
-  if(selected)html+=renderMountBearerPicker(r.id,editingRuleBearers[r.id],'setUnitRuleBearer');
+  html+='<button type="button" class="choice-button rule-choice '+(selected?"selected":"")+'" aria-pressed="'+selected+'" onclick="if(!event.target.closest(&quot;.rule-name-link&quot;))toggleUnitRule(&quot;'+esc(r.id)+'&quot;)"><span class="choice-main"><strong><a class="rlink rule-name-link" data-name="'+esc(r.name)+'">'+esc(r.name)+'</a></strong></span><span class="choice-status">'+(selected?"Selected":"Select")+'</span></button>';
+  if(r.name==="Hatred")html+='<select class="rule-value" aria-label="Hated faction" onchange="updateRuleFaction(&quot;'+esc(r.id)+'&quot;,this.value)"><option value="" disabled selected hidden>Select hated faction</option>'+factions.map(f=>'<option value="'+esc(f.id)+'" '+(editingRuleFactions[r.id]===f.id?"selected":"")+'>'+esc(f.name)+'</option>').join("")+'</select>';
+  if(needsValue)html+='<input type="text" class="rule-value" placeholder="Value, e.g. 2, D3, 10..." value="'+esc(value)+'" oninput="updateRuleValue(&quot;'+esc(r.id)+'&quot;,this.value)">';
+  if(selected)html+=renderMountBearerPicker(r.id,editingRuleBearers[r.id],"setUnitRuleBearer");
   return html+'</div>';
- }).join('')||'<p class="muted">The library is empty.</p>';
+ }).join("")||'<p class="muted">The library is empty.</p>';
 }
 function parsePointCost(value) {
 const n=Number(value);
