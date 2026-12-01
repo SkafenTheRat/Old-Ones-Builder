@@ -1773,12 +1773,26 @@ function unitBearerLabel(unit,bearer){
 function unitBearerPrefix(unit,bearer){const label=unitBearerLabel(unit,bearer);return label?label+': ':'';}
 function unitEquipmentBearerPrefix(unit,id){return unitBearerPrefix(unit,(unit?.equipmentBearers||{})[id]);}
 function championEquipmentBearerPrefix(unit,id){const config=armyCommandGroupDefinition(unit)?.championEquipment||{};return unitBearerPrefix(unit,(config.bearers||{})[id]);}
+function isEligibleCharacterMount(unit,factionId){
+ if(unit?.canBeCharacterMount)return true;
+ const faction=factions.find(item=>item.id===factionId);
+ if(String(faction?.name||"").trim().toLowerCase()!=="beastmen brayherds")return false;
+ const sourceKey=String(unit?.sourceKey||"").toLowerCase();
+ const unitId=String(unit?.id||"").toLowerCase();
+ const unitName=String(unit?.name||"").trim().toLowerCase();
+ return sourceKey==="beastmen-brayherds:razorgor-chariot"
+  ||sourceKey==="beastmen-brayherds:tuskgor-chariot"
+  ||unitId==="br_unit_razorgor-chariot"
+  ||unitId==="br_unit_tuskgor-chariot"
+  ||unitName==="razorgor chariot"
+  ||unitName==="tuskgor chariot";
+}
 function updateUnitMountFields(){
  const enabled=unitCreatorHasMount(),profile=document.getElementById('mountStatProfile'),toggle=document.querySelector('.mount-toggle');
  const sourceSelect=document.getElementById('uMountSource'),manual=document.getElementById('mountManualStats'),preview=document.getElementById('mountExistingPreview');
  const factionId=document.getElementById('uFaction')?.value||"",editingId=document.getElementById('editUnitId')?.value||"";
  const selectedId=sourceSelect?.value||"";
- const factionUnits=units.filter(unit=>unit.factionId===factionId&&unit.id!==editingId&&unit.canBeCharacterMount).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
+ const factionUnits=units.filter(unit=>unit.factionId===factionId&&unit.id!==editingId&&isEligibleCharacterMount(unit,factionId)).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
  if(sourceSelect){sourceSelect.innerHTML='<option value="">Custom Mount Profile</option>'+renderUnitOptionGroups(factionUnits,"",unit=>'<option value="'+esc(unit.id)+'">'+esc(unit.name)+'</option>');sourceSelect.value=factionUnits.some(unit=>unit.id===selectedId)?selectedId:"";}
  const selectedMount=sourceSelect?.value?factionUnits.find(unit=>unit.id===sourceSelect.value):null;
  if(profile)profile.classList.toggle('hidden',!enabled);if(toggle)toggle.classList.toggle('is-active',enabled);
