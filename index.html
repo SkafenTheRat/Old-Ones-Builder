@@ -2178,7 +2178,7 @@ const mountProfile=renderMountStatPreview(u);
 let basePoints=parsePointCost(u.points);
 const profileUnit=normalizeUnit(u);
 
-let assigned=(u.ruleIds||[]).map(id=>formatUnitRuleLabel(u,id)).filter(Boolean);
+let assigned=(u.ruleIds||[]).map(id=>{const label=formatUnitRuleLabel(u,id);return label?unitBearerPrefix(u,(u.ruleBearers||{})[id]||"rider")+label:null;}).filter(Boolean);
 
 return `
 <div class="item">
@@ -2201,16 +2201,16 @@ ${mountProfile}
 <div class="muted"><b>Troop Type:</b> ${esc(u.troopType||"Not set")}</div>
 ${u.isNamedCharacter?'<div class="muted"><b>Named Character</b></div>':""}
 ${Number(u.wizardLevel)>0?('<div class="muted"><b>Wizard Level:</b> '+Number(u.wizardLevel)+' (starting) · Upgrades: '+[2,3,4].filter(level=>level>Number(u.wizardLevel)&&Number(u.wizardLevelUpgradeCosts?.[level])>0).map(level=>'Level '+level+' +'+parsePointCost(u.wizardLevelUpgradeCosts[level])+' pts').join(", ")+'</div>')+(Array.isArray(u.wizardLores)&&u.wizardLores.length?'<div class="muted"><b>Wizard Lores:</b> '+u.wizardLores.map(esc).join(", ")+'</div>':""):""}
-<div class="muted"><b>Equipment:</b> ${(profileUnit.basicEquipmentIds||[]).map(id=>equipmentById(id)).filter(Boolean).map(e=>`<span class="tag">${esc(e.name)}</span>`).join("")||"—"}</div>
+<div class="muted"><b>Equipment:</b> ${(profileUnit.basicEquipmentIds||[]).map(id=>{const e=equipmentById(id);return e?`<span class="tag">${esc(unitEquipmentBearerPrefix(u,id)+e.name)}</span>`:"";}).filter(Boolean).join("")||"—"}</div>
 ${(profileUnit.optionEquipment||[]).some(o=>equipmentById(o.id))?'<div class="muted" style="margin-top:6px"><b>Paid Options:</b> '+(profileUnit.optionEquipment||[]).map(o=>{
 const item=equipmentById(o.id);
-return item?`<span class="tag option">${esc(item.name)} (+${parsePointCost(o.cost)} pts)</span>`:"";
+return item?`<span class="tag option">${esc(unitEquipmentBearerPrefix(u,o.id)+item.name)} (+${parsePointCost(o.cost)} pts)</span>`:"";
 }).join("")+'</div>':""}
 ${(u.customEquipment||[]).length?'<div class="muted" style="margin-top:6px"><b>Custom Equipment:</b> '+(u.customEquipment||[]).map(item=>'<span class="tag">'+esc(unitBearerPrefix(u,item.bearer)+item.name)+'</span>').join("")+'</div>':""}
 ${unitItemList(u,"magicItems","magic item").length?'<div><b>Magic Items</b>'+renderUnitSimpleItems(sortMagicItemsByPoints(unitItemList(u,"magicItems","magic item")))+'</div>':""}
 ${unitItemList(u,"chaosMutations","chaos mutation").length?'<div style="margin-top:8px"><b>Chaos Mutations</b>'+renderUnitSimpleItems(unitItemList(u,"chaosMutations","chaos mutation"))+'</div>':""}
 
-${(u.customRules||[]).length?'<div class="muted" style="margin-top:8px"><b>Custom Special Rules:</b>'+ (u.customRules||[]).map(r=>'<div><b>'+esc(r.name)+'</b>'+(r.desc?': '+esc(r.desc):"")+'</div>').join("")+'</div>':""}
+${(u.customRules||[]).length?'<div class="muted" style="margin-top:8px"><b>Custom Special Rules:</b>'+ (u.customRules||[]).map(r=>'<div><b>'+esc(unitBearerPrefix(u,r.bearer)+r.name)+'</b>'+(r.desc?': '+esc(r.desc):"")+'</div>').join("")+'</div>':""}
 ${assigned.length?'<div class="muted" style="margin-top:6px"><b>Special Rules:</b> '+assigned.map(esc).join(", ")+'</div>':""}
 
 ${u.desc?`<p class="muted">${esc(u.desc)}</p>`:""}
@@ -2396,10 +2396,10 @@ ${renderPdfMountStats(profile)}
 <div class="unit-sections">
 <section>
 <h3>Equipment</h3>
-${included.length?`<ul class="plain">${included.map(e=>`<li><strong>${esc(unitEquipmentBearerPrefix(profile,e.id)+e.name)}</strong>${e.desc? ` — ${esc(e.desc)}`:""}</li>`).join("")}</ul>${renderPdfUnitCustomEquipment(customEquipment,profile)}`:'<p class="empty-line">No equipment.</p>'}
+${included.length?`<ul class="plain">${included.map(e=>`<li><strong>${esc(unitEquipmentBearerPrefix(profile,e.id)+e.name)}</strong>${e.desc? ` — ${esc(e.desc)}`:""}</li>`).join("")}</ul>`:'<p class="empty-line">No equipment.</p>'}${renderPdfUnitCustomEquipment(customEquipment,profile)}
 </section>
 ${commandGroupNotes.length?`<section><h3>Command Group</h3><ul class="plain">${commandGroupNotes.map(choice=>'<li>'+esc(choice)+'</li>').join("")}</ul></section>`:""}
-${championEquipment.length?`<section><h3>Champion Equipment</h3><ul class="plain">${championEquipment.map(item=>'<li>'+esc(item.name)+(parsePointCost(item.cost)?' <span class="pts">+'+parsePointCost(item.cost)+' pts</span>':"")+'</li>').join("")}</ul></section>`:""}
+${championEquipment.length?`<section><h3>Champion Equipment</h3><ul class="plain">${championEquipment.map(item=>'<li>'+esc(unitBearerPrefix(profile,item.bearer)+item.name)+(parsePointCost(item.cost)?' <span class="pts">+'+parsePointCost(item.cost)+' pts</span>':"")+'</li>').join("")}</ul></section>`:""}
 ${armyExclusiveChoiceNotes.length?`<section><h3>Unit choices</h3><ul class="plain">${armyExclusiveChoiceNotes.map(choice=>'<li>'+esc(choice)+'</li>').join("")}</ul></section>`:""}
 ${magicStandards.length?`<section><h3>Magic Standard</h3>${renderUnitSimpleItems(magicStandards)}</section>`:""}
 ${options.length?`<section>
@@ -2412,7 +2412,7 @@ return `<li><strong>${esc(unitEquipmentBearerPrefix(profile,o.id)+item.name)}</s
 </section>`:""}
 ${magicItems.length?`<section><h3>Magic Items</h3>${renderUnitSimpleItems(magicItems)}</section>`:""}
 ${mutations.length?`<section><h3>Chaos Mutations</h3>${renderUnitSimpleItems(mutations)}</section>`:""}
-${custom.length?`<section><h3>Custom Special Rules</h3>${custom.map(r=>'<p><strong>'+esc(r.name)+'</strong>'+(r.desc?': '+esc(r.desc):"")+'</p>').join("")}</section>`:""}
+${custom.length?`<section><h3>Custom Special Rules</h3>${custom.map(r=>'<p><strong>'+esc(unitBearerPrefix(profile,r.bearer)+r.name)+'</strong>'+(r.desc?': '+esc(r.desc):"")+'</p>').join("")}</section>`:""}
 <section>
 <h3>Special Rules</h3>
 ${normalRules?`<p>${normalRules}</p>`:'<p class="empty-line">No special rules.</p>'}
