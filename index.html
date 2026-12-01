@@ -1540,32 +1540,25 @@ if(pdfFaction) pdfFaction.innerHTML=
 factions.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("");
 }
 
-function addCustomRuleToUnit() {
-let name=document.getElementById("customRuleName").value.trim();
-let desc=document.getElementById("customRuleDesc").value.trim();
-
-if(!name) {
-alert("Enter a rule name.");
-return;
+function addCustomRuleToUnit(){
+ const name=document.getElementById('customRuleName').value.trim(),desc=document.getElementById('customRuleDesc').value.trim();
+ if(!name){alert('Enter a rule name.');return;}
+ pendingCustomRules.push({id:uid(),name,desc,bearer:'rider'});
+ document.getElementById('customRuleName').value='';document.getElementById('customRuleDesc').value='';
+ renderPendingCustomRules();
 }
-
-pendingCustomRules.push({id:uid(),name,desc});
-document.getElementById("customRuleName").value="";
-document.getElementById("customRuleDesc").value="";
-renderPendingCustomRules();
+function setPendingCustomRuleBearer(id,bearer){
+ const rule=pendingCustomRules.find(x=>x.id===id);if(!rule)return;
+ rule.bearer=bearer==='mount'?'mount':'rider';renderPendingCustomRules();
 }
-
-function renderPendingCustomRules() {
-document.getElementById("pendingCustomRules").innerHTML=
-pendingCustomRules.filter(r=>!r.libraryId).map(r=>`
-<div class="item">
-<strong>${esc(r.name)}</strong>
-<small> — ${esc(r.desc)}</small>
-<button class="danger" onclick="removePendingRule('${r.id}')">Remove</button>
-</div>
-`).join("");
+function renderPendingCustomRules(){
+ const el=document.getElementById('pendingCustomRules');if(!el)return;
+ el.innerHTML=pendingCustomRules.filter(r=>!r.libraryId).map(r=>{
+  return '<div class="item"><strong>'+esc(r.name)+'</strong><small> — '+esc(r.desc||'')+'</small>'+
+   renderMountBearerPicker(r.id,r.bearer,'setPendingCustomRuleBearer')+
+   '<button class="danger" onclick="removePendingRule(&quot;'+esc(r.id)+'&quot;)">Remove</button></div>';
+ }).join('');
 }
-
 function removePendingRule(id) {
 pendingCustomRules=pendingCustomRules.filter(r=>r.id!==id);
 renderPendingCustomRules();
@@ -1587,21 +1580,19 @@ const button=document.getElementById("addUnitCustomEquipmentButton");if(button)b
 toggleUnitCustomWeaponFields();
 }
 function addCustomEquipmentToUnit(){
-const editId=document.getElementById("unitCustomEquipmentEditId")?.value||"";
-const name=document.getElementById("unitCustomEquipmentName").value.trim();
-const category=document.getElementById("unitCustomEquipmentCategory").value;
-const desc=document.getElementById("unitCustomEquipmentDesc").value.trim();
-if(!name){alert("Enter an equipment name.");return;}
-if(pendingCustomEquipment.some(e=>e.id!==editId&&e.name.toLowerCase()===name.toLowerCase())){alert("This custom equipment already exists for this unit.");return;}
-const existing=editId?pendingCustomEquipment.find(e=>e.id===editId):null;
-const item={...(existing||{}),id:editId||uid(),name,category};
-if(isWeaponEquipment(category)){
-delete item.desc;
-item.weaponProfile={range:document.getElementById("unitCustomEquipmentRange").value.trim(),strength:document.getElementById("unitCustomEquipmentStrength").value.trim(),ap:document.getElementById("unitCustomEquipmentAp").value.trim(),specialRules:document.getElementById("unitCustomEquipmentSpecialRules").value.trim()||"-"};
-item.notes=document.getElementById("unitCustomEquipmentNotes").value.trim();
-}else{item.desc=desc;delete item.weaponProfile;delete item.notes;}
-if(existing)Object.assign(existing,item);else pendingCustomEquipment.push(item);
-resetUnitCustomEquipmentForm();renderPendingCustomEquipment();
+ const editId=document.getElementById('unitCustomEquipmentEditId')?.value||'',name=document.getElementById('unitCustomEquipmentName').value.trim();
+ const category=document.getElementById('unitCustomEquipmentCategory').value,desc=document.getElementById('unitCustomEquipmentDesc').value.trim();
+ if(!name){alert('Enter an equipment name.');return;}
+ if(pendingCustomEquipment.some(e=>e.id!==editId&&e.name.toLowerCase()===name.toLowerCase())){alert('This custom equipment already exists for this unit.');return;}
+ const existing=editId?pendingCustomEquipment.find(e=>e.id===editId):null;
+ const item={...(existing||{}),id:editId||uid(),name,category,bearer:existing?.bearer==='mount'?'mount':'rider'};
+ if(isWeaponEquipment(category)){
+  delete item.desc;
+  item.weaponProfile={range:document.getElementById('unitCustomEquipmentRange').value.trim(),strength:document.getElementById('unitCustomEquipmentStrength').value.trim(),ap:document.getElementById('unitCustomEquipmentAp').value.trim(),specialRules:document.getElementById('unitCustomEquipmentSpecialRules').value.trim()||'-'};
+  item.notes=document.getElementById('unitCustomEquipmentNotes').value.trim();
+ }else{item.desc=desc;delete item.weaponProfile;delete item.notes;}
+ if(existing)Object.assign(existing,item);else pendingCustomEquipment.push(item);
+ resetUnitCustomEquipmentForm();renderPendingCustomEquipment();
 }
 function editPendingCustomEquipment(id){
 const item=pendingCustomEquipment.find(e=>e.id===id);if(!item)return;
@@ -1625,17 +1616,21 @@ pendingCustomEquipment=pendingCustomEquipment.filter(e=>e.id!==id);
 if(document.getElementById("unitCustomEquipmentEditId")?.value===id)resetUnitCustomEquipmentForm();
 renderPendingCustomEquipment();
 }
-function renderPendingCustomEquipment(){
-const el=document.getElementById("pendingCustomEquipment");if(!el)return;
-el.innerHTML=pendingCustomEquipment.map(item=>{
-let html='<div class="item"><div class="item-head"><div><strong>'+esc(item.name)+'</strong><br><small>'+esc(item.category||"Equipment")+'</small></div><span><button type="button" onclick="editPendingCustomEquipment(&quot;'+esc(item.id)+'&quot;)">Edit</button> <button type="button" class="danger" onclick="removePendingCustomEquipment(&quot;'+esc(item.id)+'&quot;)">Remove</button></span></div>';
-if(isWeaponEquipment(item.category)){const p=item.weaponProfile||{};html+='<table class="wstats"><thead><tr><th>Range</th><th>Strength</th><th>Armour Piercing</th><th>Special Rules</th></tr></thead><tbody><tr><td>'+esc(p.range||"-")+'</td><td>'+esc(p.strength||"-")+'</td><td>'+esc(p.ap||"-")+'</td><td>'+esc(p.specialRules||"-")+'</td></tr></tbody></table>';}
-if(item.desc&&!isWeaponEquipment(item.category)&&!["armour","armor","other equipment","additional equipment"].includes(String(item.category||"").trim().toLowerCase()))html+='<p class="muted">'+esc(item.desc)+'</p>';
-if(item.notes)html+='<p class="wnote">Notes: '+esc(item.notes)+'</p>';
-return html+'</div>';
-}).join("");
+function setPendingCustomEquipmentBearer(id,bearer){
+ const item=pendingCustomEquipment.find(x=>x.id===id);if(!item)return;
+ item.bearer=bearer==='mount'?'mount':'rider';renderPendingCustomEquipment();
 }
-
+function renderPendingCustomEquipment(){
+ const el=document.getElementById('pendingCustomEquipment');if(!el)return;
+ el.innerHTML=pendingCustomEquipment.map(item=>{
+  let html='<div class="item"><div class="item-head"><div><strong>'+esc(item.name)+'</strong><br><small>'+esc(item.category||'Equipment')+'</small></div><span><button type="button" onclick="editPendingCustomEquipment(&quot;'+esc(item.id)+'&quot;)">Edit</button> <button type="button" class="danger" onclick="removePendingCustomEquipment(&quot;'+esc(item.id)+'&quot;)">Remove</button></span></div>';
+  html+=renderMountBearerPicker(item.id,item.bearer,'setPendingCustomEquipmentBearer');
+  if(isWeaponEquipment(item.category)){const p=item.weaponProfile||{};html+='<table class="wstats"><thead><tr><th>Range</th><th>Strength</th><th>Armour Piercing</th><th>Special Rules</th></tr></thead><tbody><tr><td>'+esc(p.range||'-')+'</td><td>'+esc(p.strength||'-')+'</td><td>'+esc(p.ap||'-')+'</td><td>'+esc(p.specialRules||'-')+'</td></tr></tbody></table>';}
+  if(item.desc&&!isWeaponEquipment(item.category)&&!['armour','armor','other equipment','additional equipment'].includes(String(item.category||'').trim().toLowerCase()))html+='<p class="muted">'+esc(item.desc)+'</p>';
+  if(item.notes)html+='<p class="wnote">Notes: '+esc(item.notes)+'</p>';
+  return html+'</div>';
+ }).join('');
+}
 function toggleRuleValue(id,checked) {
 if(checked) {
 if(!editingRuleIds.includes(id)) editingRuleIds.push(id);
@@ -1647,32 +1642,28 @@ editingRuleIds=editingRuleIds.filter(x=>x!==id);
 function updateRuleValue(id,value) { editingRuleValues[id]=value; }
 function updateRuleFaction(id,value) { editingRuleFactions[id]=value; }
 
-function toggleUnitRule(id) {
-toggleRuleValue(id,!editingRuleIds.includes(id));
-renderUnitRulePicker();
+function toggleUnitRule(id){
+ const selected=editingRuleIds.includes(id);
+ toggleRuleValue(id,!selected);
+ if(selected)delete editingRuleBearers[id];else if(!editingRuleBearers[id])editingRuleBearers[id]='rider';
+ renderUnitRulePicker();
 }
-
-function renderUnitRulePicker() {
-const factionId=document.getElementById("uFaction")?.value||"";
-const visibleRules=rulesForFaction(factionId,editingRuleIds);
-const el=document.getElementById("unitRulePicker");
-if(!el) return;
-el.innerHTML=visibleRules.map(r=>{
-const selected=editingRuleIds.includes(r.id);
-const value=editingRuleValues[r.id]||"";
-const needsValue=r.hasParameter||parameterRules.includes(r.name);
-let html='<div class="rule-option">';
-html+='<button type="button" class="choice-button rule-choice '+(selected?"selected":"")+'" aria-pressed="'+selected+'" onclick=\'if(!event.target.closest(".rule-name-link"))toggleUnitRule("'+esc(r.id)+'")\'><span class="choice-main"><strong><a class="rlink rule-name-link" data-name="'+esc(r.name)+'">'+esc(r.name)+'</a></strong></span><span class="choice-status">'+(selected?"Selected":"Select")+'</span></button>';
-if(r.name==="Hatred"){
-html+='<select class="rule-value" aria-label="Hated faction" onchange=\'updateRuleFaction("'+esc(r.id)+'",this.value)\'><option value="" disabled selected hidden>Select hated faction</option>'+factions.map(f=>'<option value="'+esc(f.id)+'" '+(editingRuleFactions[r.id]===f.id?"selected":"")+'>'+esc(f.name)+'</option>').join("")+'</select>';
+function setUnitRuleBearer(id,bearer){
+ editingRuleBearers[id]=bearer==='mount'?'mount':'rider';renderUnitRulePicker();
 }
-if(needsValue) html+='<input type="text" class="rule-value" placeholder="Value, e.g. 2, D3, 10..." value="'+esc(value)+'" oninput=\'updateRuleValue("'+esc(r.id)+'",this.value)\'>';
-html+='</div>';
-return html;
-}).join("")||'<p class="muted">The library is empty.</p>';
+function renderUnitRulePicker(){
+ const factionId=document.getElementById('uFaction')?.value||'',visibleRules=rulesForFaction(factionId,editingRuleIds);
+ const el=document.getElementById('unitRulePicker');if(!el)return;
+ el.innerHTML=visibleRules.map(r=>{
+  const selected=editingRuleIds.includes(r.id),value=editingRuleValues[r.id]||'',needsValue=r.hasParameter||parameterRules.includes(r.name);
+  let html='<div class="rule-option">';
+  html+='<button type="button" class="choice-button rule-choice '+(selected?'selected':'')+'" aria-pressed="'+selected+'" onclick=\\'if(!event.target.closest(".rule-name-link"))toggleUnitRule("'+esc(r.id)+'")\\'><span class="choice-main"><strong><a class="rlink rule-name-link" data-name="'+esc(r.name)+'">'+esc(r.name)+'</a></strong></span><span class="choice-status">'+(selected?'Selected':'Select')+'</span></button>';
+  if(r.name==='Hatred')html+='<select class="rule-value" aria-label="Hated faction" onchange=\\'updateRuleFaction("'+esc(r.id)+'",this.value)\\'><option value="" disabled selected hidden>Select hated faction</option>'+factions.map(f=>'<option value="'+esc(f.id)+'" '+(editingRuleFactions[r.id]===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select>';
+  if(needsValue)html+='<input type="text" class="rule-value" placeholder="Value, e.g. 2, D3, 10..." value="'+esc(value)+'" oninput=\\'updateRuleValue("'+esc(r.id)+'",this.value)\\'>';
+  if(selected)html+=renderMountBearerPicker(r.id,editingRuleBearers[r.id],'setUnitRuleBearer');
+  return html+'</div>';
+ }).join('')||'<p class="muted">The library is empty.</p>';
 }
-
-
 function parsePointCost(value) {
 const n=Number(value);
 return Number.isFinite(n)&&n>0?n:0;
@@ -1747,85 +1738,70 @@ const summary=document.getElementById("unitCostSummary");
 if(summary) summary.textContent=`Base cost: ${base} pts · Included equipment: ${editingBasicEquipmentIds.length} (no extra points) · Paid options defined: ${Object.keys(editingOptionCosts).length} (chosen in the army list)`;
 }
 
-function setEquipmentMode(id,mode,checked) {
-if(mode==="basic") {
-if(checked) {
-if(!editingBasicEquipmentIds.includes(id)) editingBasicEquipmentIds.push(id);
-delete editingOptionCosts[id];
-} else {
-editingBasicEquipmentIds=editingBasicEquipmentIds.filter(x=>x!==id);
+function setEquipmentMode(id,mode,checked){
+ if(mode==='basic'){
+  if(checked){if(!editingBasicEquipmentIds.includes(id))editingBasicEquipmentIds.push(id);delete editingOptionCosts[id];}
+  else editingBasicEquipmentIds=editingBasicEquipmentIds.filter(x=>x!==id);
+ }else if(checked){editingBasicEquipmentIds=editingBasicEquipmentIds.filter(x=>x!==id);if(editingOptionCosts[id]===undefined)editingOptionCosts[id]=0;}
+ else delete editingOptionCosts[id];
+ const selected=editingBasicEquipmentIds.includes(id)||Object.prototype.hasOwnProperty.call(editingOptionCosts,id);
+ if(selected&&!editingEquipmentBearers[id])editingEquipmentBearers[id]='rider';if(!selected)delete editingEquipmentBearers[id];
+ renderUnitEquipmentPicker();
 }
-} else if(checked) {
-editingBasicEquipmentIds=editingBasicEquipmentIds.filter(x=>x!==id);
-if(editingOptionCosts[id]===undefined) editingOptionCosts[id]=0;
-} else {
-delete editingOptionCosts[id];
-}
-renderUnitEquipmentPicker();
-}
-
+function setUnitEquipmentBearer(id,bearer){editingEquipmentBearers[id]=bearer==='mount'?'mount':'rider';renderUnitEquipmentPicker();}
 function updateOptionCost(id,value) {
 editingOptionCosts[id]=value;
 }
 
 function setChampionEquipmentMode(id,mode,checked){
- if(mode==="basic"){
+ if(mode==='basic'){
   if(checked){if(!editingChampionBasicEquipmentIds.includes(id))editingChampionBasicEquipmentIds.push(id);delete editingChampionOptionCosts[id];}
   else editingChampionBasicEquipmentIds=editingChampionBasicEquipmentIds.filter(x=>x!==id);
- }else if(checked){
-  editingChampionBasicEquipmentIds=editingChampionBasicEquipmentIds.filter(x=>x!==id);
-  if(editingChampionOptionCosts[id]===undefined)editingChampionOptionCosts[id]=0;
- }else delete editingChampionOptionCosts[id];
+ }else if(checked){editingChampionBasicEquipmentIds=editingChampionBasicEquipmentIds.filter(x=>x!==id);if(editingChampionOptionCosts[id]===undefined)editingChampionOptionCosts[id]=0;}
+ else delete editingChampionOptionCosts[id];
+ const selected=editingChampionBasicEquipmentIds.includes(id)||Object.prototype.hasOwnProperty.call(editingChampionOptionCosts,id);
+ if(selected&&!editingChampionEquipmentBearers[id])editingChampionEquipmentBearers[id]='rider';if(!selected)delete editingChampionEquipmentBearers[id];
  renderChampionEquipmentPicker();
 }
+function setChampionEquipmentBearer(id,bearer){editingChampionEquipmentBearers[id]=bearer==='mount'?'mount':'rider';renderChampionEquipmentPicker();}
+function updateChampionEquipmentOptionCost(id,value){editingChampionOptionCosts[id]=value;}
 function updateChampionEquipmentOptionCost(id,value){editingChampionOptionCosts[id]=value;}
 function renderChampionEquipmentPicker(){
- const groups=["Melee Weapons","Ranged Weapons","Armour","Additional Equipment"];
- const factionId=document.getElementById("uFaction")?.value||"";
- const visibleEquipment=equipment.concat(factionEquipment.filter(e=>e.factionId===factionId));
- const el=document.getElementById("championEquipmentPicker");if(!el)return;
+ const groups=['Melee Weapons','Ranged Weapons','Armour','Additional Equipment'],factionId=document.getElementById('uFaction')?.value||'';
+ const visibleEquipment=equipment.concat(factionEquipment.filter(e=>e.factionId===factionId)),el=document.getElementById('championEquipmentPicker');if(!el)return;
  el.innerHTML=groups.map(group=>{
-  const items=visibleEquipment.filter(e=>equipmentGroup(e)===group);
-  if(!items.length)return "";
+  const items=visibleEquipment.filter(e=>equipmentGroup(e)===group);if(!items.length)return '';
   const cards=items.map(e=>{
    const included=editingChampionBasicEquipmentIds.includes(e.id),paid=Object.prototype.hasOwnProperty.call(editingChampionOptionCosts,e.id);
    let html='<div class="rule-option"><strong>'+esc(e.name)+'</strong><div class="equip-modes">';
    html+='<label><input type="checkbox" '+(included?'checked':'')+' onchange="setChampionEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;basic&quot;,this.checked)"> Included</label>';
    html+='<label><input type="checkbox" '+(paid?'checked':'')+' onchange="setChampionEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;paid&quot;,this.checked)"> Paid option</label></div>';
+   if(included||paid)html+=renderMountBearerPicker(e.id,editingChampionEquipmentBearers[e.id],'setChampionEquipmentBearer');
    if(paid)html+='<div class="equipment-cost"><label>Cost in the army list (pts)</label><input type="number" min="0" step="1" value="'+esc(editingChampionOptionCosts[e.id]??0)+'" oninput="updateChampionEquipmentOptionCost(&quot;'+esc(e.id)+'&quot;,this.value)" placeholder="0"></div>';
    return html+'</div>';
-  }).join("");
+  }).join('');
   return '<div class="item" style="grid-column:1/-1"><strong>'+esc(group)+'</strong><div class="rule-grid" style="margin-top:8px">'+cards+'</div></div>';
- }).join("")||'<p class="muted">No equipment in the library.</p>';
+ }).join('')||'<p class="muted">No equipment in the library.</p>';
 }
-
-function renderUnitEquipmentPicker() {
-const groups=["Melee Weapons","Ranged Weapons","Armour","Additional Equipment"];
-const factionId=document.getElementById("uFaction")?.value||"";
-const visibleEquipment=equipment.concat(factionEquipment.filter(e=>e.factionId===factionId));
-const el=document.getElementById("unitEquipmentPicker");
-if(!el) return;
-el.innerHTML=groups.map(group=>{
-const items=visibleEquipment.filter(e=>equipmentGroup(e)===group);
-if(!items.length) return "";
-const cards=items.map(e=>{
-const included=editingBasicEquipmentIds.includes(e.id);
-const paid=Object.prototype.hasOwnProperty.call(editingOptionCosts,e.id);
-let html='<div class="rule-option"><strong>'+esc(e.name)+'</strong>';
-
-html+='<div class="equip-modes">';
-html+='<label><input type="checkbox" '+(included?'checked':'')+' onchange="setEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;basic&quot;,this.checked)"> Included</label>';
-html+='<label><input type="checkbox" '+(paid?'checked':'')+' onchange="setEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;paid&quot;,this.checked)"> Paid option</label>';
-html+='</div>';
-if(paid) html+='<div class="equipment-cost"><label>Cost in the army list (pts)</label><input type="number" min="0" step="1" value="'+esc(editingOptionCosts[e.id]??0)+'" oninput="updateOptionCost(&quot;'+esc(e.id)+'&quot;,this.value)" placeholder="0"></div>';
-html+='</div>';
-return html;
-}).join("");
-return '<div class="item" style="grid-column:1/-1"><strong>'+esc(group)+'</strong><div class="rule-grid" style="margin-top:8px">'+cards+'</div></div>';
-}).join("")||'<p class="muted">No equipment in the library.</p>';
-renderUnitCostSummary();
+function renderUnitEquipmentPicker(){
+ const groups=['Melee Weapons','Ranged Weapons','Armour','Additional Equipment'],factionId=document.getElementById('uFaction')?.value||'';
+ const visibleEquipment=equipment.concat(factionEquipment.filter(e=>e.factionId===factionId)),el=document.getElementById('unitEquipmentPicker');
+ if(!el)return;
+ el.innerHTML=groups.map(group=>{
+  const items=visibleEquipment.filter(e=>equipmentGroup(e)===group);if(!items.length)return '';
+  const cards=items.map(e=>{
+   const included=editingBasicEquipmentIds.includes(e.id),paid=Object.prototype.hasOwnProperty.call(editingOptionCosts,e.id);
+   let html='<div class="rule-option"><strong>'+esc(e.name)+'</strong><div class="equip-modes">';
+   html+='<label><input type="checkbox" '+(included?'checked':'')+' onchange="setEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;basic&quot;,this.checked)"> Included</label>';
+   html+='<label><input type="checkbox" '+(paid?'checked':'')+' onchange="setEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;paid&quot;,this.checked)"> Paid option</label></div>';
+   if(included||paid)html+=renderMountBearerPicker(e.id,editingEquipmentBearers[e.id],'setUnitEquipmentBearer');
+   if(paid)html+='<div class="equipment-cost"><label>Cost in the army list (pts)</label><input type="number" min="0" step="1" value="'+esc(editingOptionCosts[e.id]??0)+'" oninput="updateOptionCost(&quot;'+esc(e.id)+'&quot;,this.value)" placeholder="0"></div>';
+   return html+'</div>';
+  }).join('');
+  return '<div class="item" style="grid-column:1/-1"><strong>'+esc(group)+'</strong><div class="rule-grid" style="margin-top:8px">'+cards+'</div></div>';
+ }).join('')||'<p class="muted">No equipment in the library.</p>';
+ renderUnitCostSummary();
 }
-
 function unitFactionAllowsChaosMutations(factionId){
  const faction=factions.find(x=>x.id===factionId);
  const name=String(faction?.name||"").trim().toLowerCase();
@@ -1974,7 +1950,8 @@ const commandGroupConfig={
  championEquipment:{
   configured:true,
   basicEquipmentIds:[...editingChampionBasicEquipmentIds],
-  optionEquipment:Object.keys(editingChampionOptionCosts).map(id=>({id,cost:parsePointCost(editingChampionOptionCosts[id])}))
+  optionEquipment:Object.keys(editingChampionOptionCosts).map(id=>({id,cost:parsePointCost(editingChampionOptionCosts[id])})),
+  bearers:{...editingChampionEquipmentBearers}
  },
  championMagicItemLimit:parsePointCost(document.getElementById("uCommandChampionMagicItemLimit").value),
  magicStandardLimit:parsePointCost(document.getElementById("uCommandMagicStandardLimit").value),
@@ -2004,12 +1981,14 @@ wizardLores:Math.max(0,parseInt(document.getElementById("uWizardLevel").value,10
 ruleIds:[...editingRuleIds].sort((a,b)=>String(ruleById(a)?.name||a).localeCompare(String(ruleById(b)?.name||b),undefined,{sensitivity:"base"})),
 ruleValues:{...editingRuleValues},
 ruleFactions:{...editingRuleFactions},
+ruleBearers:{...editingRuleBearers},
 basicEquipmentIds,
 optionEquipment,
 equipmentIds:[...basicEquipmentIds,...optionEquipment.map(o=>o.id)],
 equipmentCosts,
-customRules:pendingCustomRules.filter(r=>!r.libraryId).map(r=>({...r})),
-customEquipment:pendingCustomEquipment.map(e=>{const item={...e,weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined};if(isWeaponEquipment(item.category))delete item.desc;return item;}),
+equipmentBearers:{...editingEquipmentBearers},
+customRules:pendingCustomRules.filter(r=>!r.libraryId).map(r=>({...r,bearer:r.bearer==="mount"?"mount":"rider"})),
+customEquipment:pendingCustomEquipment.map(e=>{const item={...e,bearer:e.bearer==="mount"?"mount":"rider",weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined};if(isWeaponEquipment(item.category))delete item.desc;return item;}),
 magicItems:pendingMagicItems.map(e=>({...e})),
 chaosMutations:unitFactionAllowsChaosMutations(factionId)?pendingChaosMutations.map(e=>({...e})):[],
 magicItemLimit:parsePointCost(document.getElementById("unitMagicItemLimit").value),
@@ -2065,8 +2044,8 @@ updateUnitCommandGroupFields();
 document.getElementById("uWizardLevel").value="0";pendingWizardLores=[];renderWizardUpgradeFields();
 pendingCustomRules=[];pendingCustomEquipment=[];pendingMagicItems=[];pendingChaosMutations=[];resetUnitCustomEquipmentForm();updateUnitCreatorFactionSections();
 document.getElementById("unitMagicItemName").value="";document.getElementById("unitMagicItemDesc").value="";document.getElementById("unitChaosMutationName").value="";document.getElementById("unitChaosMutationDesc").value="";renderUnitSpecialLists();
-editingRuleIds=[];editingRuleValues={};editingRuleFactions={};editingBasicEquipmentIds=[];editingOptionCosts={};editingChampionBasicEquipmentIds=[];editingChampionOptionCosts={};
-renderPendingCustomRules();renderPendingCustomEquipment();renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();renderUnitCostSummary();
+editingRuleIds=[];editingRuleValues={};editingRuleFactions={};editingRuleBearers={};editingBasicEquipmentIds=[];editingOptionCosts={};editingEquipmentBearers={};editingChampionBasicEquipmentIds=[];editingChampionOptionCosts={};editingChampionEquipmentBearers={};
+renderPendingCustomRules();renderPendingCustomEquipment();updateUnitMountFields();renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();renderUnitCostSummary();
 }
 
 function editUnit(id) {
@@ -2106,14 +2085,16 @@ const championStats=commandGroup.championStats||{};
 ["M","WS","BS","S","T","W","I","A","Ld"].forEach(k=>{document.getElementById("uChampion"+k).value=championStats[k]??"";});
 const championEquipment=commandGroup.championEquipment||{};
 editingChampionBasicEquipmentIds=Array.isArray(championEquipment.basicEquipmentIds)?[...championEquipment.basicEquipmentIds]:[];
+editingChampionEquipmentBearers={...(championEquipment.bearers||{})};
 editingChampionOptionCosts={};
 (Array.isArray(championEquipment.optionEquipment)?championEquipment.optionEquipment:[]).forEach(o=>{if(o?.id)editingChampionOptionCosts[o.id]=parsePointCost(o.cost);});
 updateUnitCommandGroupFields();
 ["M","WS","BS","S","T","W","I","A","Ld"].forEach(k=>{document.getElementById("s"+k).value=u.stats?.[k]||"";});
-editingRuleIds=u.ruleIds||[];editingRuleValues=u.ruleValues||{};editingRuleFactions=u.ruleFactions||{};
+editingRuleIds=u.ruleIds||[];editingRuleValues=u.ruleValues||{};editingRuleFactions=u.ruleFactions||{};editingRuleBearers={...(u.ruleBearers||{})};
 const normalized=normalizeUnit(u);
 editingBasicEquipmentIds=[...(normalized.basicEquipmentIds||[])];editingOptionCosts={};
 (normalized.optionEquipment||[]).forEach(o=>{editingOptionCosts[o.id]=o.cost;});
+editingEquipmentBearers={...(u.equipmentBearers||{})};
 pendingCustomRules=(u.customRules||[]).map(r=>({...r}));
 pendingCustomEquipment=(u.customEquipment||[]).filter(e=>!["magic item","magic items","chaos mutation","chaos mutations"].includes(String(e.category||"").toLowerCase())).map(e=>({...e,weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined}));
 pendingMagicItems=unitItemList(u,"magicItems","magic item");pendingChaosMutations=unitItemList(u,"chaosMutations","chaos mutation");renderUnitSpecialLists();
