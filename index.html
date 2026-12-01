@@ -1718,7 +1718,7 @@ function renderMountBearerPicker(id,owner,handler){
 function unitBearerLabel(unit,bearer){
  if(!unit?.hasMount)return '';
  const selected=normalizeUnitBearerSelection(bearer);
- return selected.length===2?'Rider &amp; Mount':selected[0]==='mount'?'Mount':'Rider';
+ return selected.length===2?'Rider & Mount':selected[0]==='mount'?'Mount':'Rider';
 }
 function unitBearerPrefix(unit,bearer){const label=unitBearerLabel(unit,bearer);return label?label+': ':'';}
 function unitEquipmentBearerPrefix(unit,id){return unitBearerPrefix(unit,(unit?.equipmentBearers||{})[id]);}
