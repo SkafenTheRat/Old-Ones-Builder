@@ -2128,6 +2128,7 @@ pendingCustomRules=(u.customRules||[]).map(r=>({...r}));
 pendingCustomEquipment=(u.customEquipment||[]).filter(e=>!["magic item","magic items","chaos mutation","chaos mutations"].includes(String(e.category||"").toLowerCase())).map(e=>({...e,weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined}));
 pendingMagicItems=unitItemList(u,"magicItems","magic item");pendingChaosMutations=unitItemList(u,"chaosMutations","chaos mutation");renderUnitSpecialLists();
 resetUnitCustomEquipmentForm();
+updateUnitMountFields();
 renderPendingCustomRules();renderPendingCustomEquipment();renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();
 document.querySelectorAll(".tabs button")[0].click();window.scrollTo({top:0,behavior:"smooth"});
 }
