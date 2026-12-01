@@ -3582,6 +3582,7 @@ if(!unit||!unitAllowedInArmyList(unit,army,infamy)||armyCompositionCategory(unit
  alert("This unit is not available in the "+category+" category for the selected army list.");
  return;
 }
+if(!armyUnitModelCountBounds(unit).defined){alert("Set a numeric Unit Size for this unit in Unit Creator before adding it to an army.");return;}
 const entry={id:uid(),unitId,modelCount:armyUnitMinimumModels(unit),selectedOptionIds:[],selectedMagicItemIds:[],selectedChaosMutationIds:[],isGeneral:false};
 ensureArmyEntryProfileState(entry,unit);
 army.entries.push(entry);
@@ -3755,9 +3756,9 @@ const unitPickerHtml=pickerCategories.map(category=>{
  });
  const addedHtml=categoryEntries.length?renderArmyEntriesByCategory(categoryEntries,false):'<div class="army-unit-picker-empty">No '+esc(category.toLowerCase())+' units added yet.</div>';
  const options=categoryUnits.map(unit=>{
-  const modelCount=armyUnitMinimumModels(unit);
-  const label=(modelCount>1?modelCount+' ':'')+unit.name+' · '+(parsePointCost(unit.points)*modelCount)+' pts';
-  return '<button type="button" class="army-unit-picker-option" onclick="addArmyEntry(&quot;'+esc(category)+'&quot;,&quot;'+esc(unit.id)+'&quot;)">'+esc(label)+'</button>';
+  const bounds=armyUnitModelCountBounds(unit),modelCount=bounds.min;
+  const label=bounds.defined?((modelCount>1?modelCount+' ':'')+unit.name+' · '+(parsePointCost(unit.points)*modelCount)+' pts'):unit.name+' · Set Unit Size first';
+  return '<button type="button" class="army-unit-picker-option" '+(!bounds.defined?'disabled title="Set Unit Size in Unit Creator first"':'')+' onclick="addArmyEntry(&quot;'+esc(category)+'&quot;,&quot;'+esc(unit.id)+'&quot;)">'+esc(label)+'</button>';
  }).join("");
  const isOpen=armyUnitPickerOpenCategory===category;
  const optionsHtml=isOpen?'<div class="army-unit-picker-options">'+(options||'<p class="army-unit-picker-no-options">No units available in this category.</p>')+'</div>':"";
