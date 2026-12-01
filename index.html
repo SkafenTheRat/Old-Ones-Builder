@@ -525,7 +525,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 </div>
 
 <h3>Base Size, Unit Size & Troop Type</h3>
-<div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div><div class="field"><label><input id="uNamedCharacter" type="checkbox"> Named Character</label><small class="muted">Exempt from selected Grand Melee / Combined Arms limits where the rules allow.</small></div></div>
+<div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div><div class="field"><label><input id="uNamedCharacter" type="checkbox"> Named Character</label><small class="muted">Exempt from selected Grand Melee / Combined Arms limits where the rules allow.</small></div><div class="field"><label><input id="uCanBeCharacterMount" type="checkbox"> Available as a Character Mount</label><small class="muted">Allows this unit to appear in the mount selector for its faction.</small></div></div>
 <div class="field mount-field"><label class="mount-toggle" for="uHasMount"><input id="uHasMount" type="checkbox" onchange="updateUnitMountFields()"><span class="mount-toggle-check" aria-hidden="true"></span><span class="mount-toggle-copy"><strong>Mount</strong><small>Add a separate mount profile and assign equipment or rules to either model.</small></span><span class="mount-toggle-badge">OPTIONAL</span></label></div>
 <div id="mountStatProfile" class="mount-stat-profile hidden"><div class="field"><label for="uMountSource">Mount Stat Source</label><select id="uMountSource" onchange="updateUnitMountFields()"><option value="">Custom Mount Profile</option></select><small class="muted">Choose an existing unit from this faction to reuse its complete stat profile, including multiple model rows, or enter a custom profile below.</small></div><div id="mountExistingPreview" class="hidden"></div><div id="mountManualStats"><strong>Custom Mount Stat Profile</strong><p class="muted">Enter the mount's M, WS, BS, S, T, W, I, A and Ld characteristics.</p><div class="stat-grid"><label>M<input id="uMountM" placeholder="-"></label><label>WS<input id="uMountWS" placeholder="-"></label><label>BS<input id="uMountBS" placeholder="-"></label><label>S<input id="uMountS" placeholder="-"></label><label>T<input id="uMountT" placeholder="-"></label><label>W<input id="uMountW" placeholder="-"></label><label>I<input id="uMountI" placeholder="-"></label><label>A<input id="uMountA" placeholder="-"></label><label>Ld<input id="uMountLd" placeholder="-"></label></div></div></div>
 <h3>Wizard</h3>
@@ -1278,6 +1278,7 @@ const unit={...(existing||{}),id:existing?.id||id,sourceKey:"beastmen-brayherds:
 name,factionId:fid,category,points:String(points),
 stats:Object.fromEntries(["M","WS","BS","S","T","W","I","A","Ld"].map((k,i)=>[k,String(stat[i]||"-")])),
 statProfiles:multiProfileStatRows[slug]||existing?.statProfiles||[],
+canBeCharacterMount:["razorgor-chariot","tuskgor-chariot"].includes(slug)||!!existing?.canBeCharacterMount,
 baseSize:base,troopType:troop,unitSize:existing?.unitSize||size,magicItemLimit:magicCap,chaosMutationLimit:mutationCap,
 ruleIds:[...new Set([...(existing?.ruleIds||[]).filter(ruleId=>slug!=="chaos-giant"||!new Set(["Belly Flop","'Eadbutt (Giant)","Jump Up & Down","Mighty Swing (Giant)","Thump with Club"]).has(ruleById(ruleId)?.name)),...ids])],ruleValues:{...(existing?.ruleValues||{}),...values},
 basicEquipmentIds:[...new Set([...(existing?.basicEquipmentIds||[]).filter(x=>!separatedGearIds.has(x)),...baseIds])],
@@ -1777,7 +1778,7 @@ function updateUnitMountFields(){
  const sourceSelect=document.getElementById('uMountSource'),manual=document.getElementById('mountManualStats'),preview=document.getElementById('mountExistingPreview');
  const factionId=document.getElementById('uFaction')?.value||"",editingId=document.getElementById('editUnitId')?.value||"";
  const selectedId=sourceSelect?.value||"";
- const factionUnits=units.filter(unit=>unit.factionId===factionId&&unit.id!==editingId).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
+ const factionUnits=units.filter(unit=>unit.factionId===factionId&&unit.id!==editingId&&unit.canBeCharacterMount).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
  if(sourceSelect){sourceSelect.innerHTML='<option value="">Custom Mount Profile</option>'+renderUnitOptionGroups(factionUnits,"",unit=>'<option value="'+esc(unit.id)+'">'+esc(unit.name)+'</option>');sourceSelect.value=factionUnits.some(unit=>unit.id===selectedId)?selectedId:"";}
  const selectedMount=sourceSelect?.value?factionUnits.find(unit=>unit.id===sourceSelect.value):null;
  if(profile)profile.classList.toggle('hidden',!enabled);if(toggle)toggle.classList.toggle('is-active',enabled);
@@ -2064,6 +2065,7 @@ baseSize:document.getElementById("uBaseSize").value.trim(),
 unitSize:document.getElementById("uUnitSize").value.trim(),
 troopType:document.getElementById("uTroopType").value,
 isNamedCharacter:document.getElementById("uNamedCharacter").checked,
+canBeCharacterMount:document.getElementById("uCanBeCharacterMount").checked,
 wizardLevel:Math.max(0,Math.min(4,parseInt(document.getElementById("uWizardLevel").value,10)||0)),
 wizardLevelUpgradeCosts:{
  2:parsePointCost(document.getElementById("uWizardUpgrade2").value),
@@ -2131,6 +2133,7 @@ function resetUnitForm() {
 document.getElementById("uCategory").value="Core";
 document.getElementById("uTroopType").value="";
 document.getElementById("uNamedCharacter").checked=false;
+document.getElementById("uCanBeCharacterMount").checked=false;
 document.getElementById("uHasMount").checked=false;
 ["uCommandChampionEnabled","uCommandStandardBearerEnabled","uCommandMusicianEnabled"].forEach(id=>document.getElementById(id).checked=false);
 updateUnitCommandGroupFields();
@@ -2154,6 +2157,7 @@ document.getElementById("uBaseSize").value=u.baseSize||"";
 document.getElementById("uUnitSize").value=u.unitSize||"";
 document.getElementById("uTroopType").value=u.troopType||"";
 document.getElementById("uNamedCharacter").checked=!!u.isNamedCharacter;
+document.getElementById("uCanBeCharacterMount").checked=!!u.canBeCharacterMount;
 document.getElementById("uHasMount").checked=!!u.hasMount;
 const mountStats=u.mountStats||{};["M","WS","BS","S","T","W","I","A","Ld"].forEach(k=>{document.getElementById("uMount"+k).value=mountStats[k]??"";});
 document.getElementById("uWizardLevel").value=String(Math.max(0,Math.min(4,parseInt(u.wizardLevel,10)||0)));
