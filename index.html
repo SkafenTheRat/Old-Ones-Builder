@@ -387,6 +387,10 @@ main { padding:16px 120px 16px 28px; }
 .mount-stat-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:7px 0 0}
 .mount-stat-grid label{font-size:11px}
 .mount-stat-grid input{padding:7px 2px;min-width:0}
+.mount-owner-picker{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.mount-owner-picker>span{font-size:10px;color:var(--muted);margin-right:2px}
+.mount-owner-picker button{padding:4px 8px;font-size:10px;line-height:1.2;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:4px}
+.mount-owner-picker button.active{background:#493820;border-color:var(--gold);color:var(--gold);font-weight:700}
 @media(max-width:760px){.unit-command-group-grid{grid-template-columns:1fr}}
 </style>
 <style>
@@ -976,6 +980,9 @@ let pendingWizardLores = [];
 let editingRuleIds = [];
 let editingRuleValues = {};
 let editingRuleFactions = {};
+let editingRuleBearers = {};
+let editingEquipmentBearers = {};
+let editingChampionEquipmentBearers = {};
 let factionRules = [];
 let factionEquipment = [];
 let magicItems = [];
@@ -1687,6 +1694,22 @@ return equipment.find(e=>e.id===id)||factionEquipment.find(e=>e.id===id)||null;
 function ruleById(id) {
 return rules.find(r=>r.id===id)||factionRules.find(r=>r.id===id)||null;
 }
+
+function unitCreatorHasMount(){return !!document.getElementById('uHasMount')?.checked;}
+function renderMountBearerPicker(id,owner,handler){
+ if(!unitCreatorHasMount())return '';
+ const selected=owner==='mount'?'mount':'rider',safeId=esc(id);
+ return '<div class="mount-owner-picker" role="group" aria-label="Assign to rider or mount"><span>Applies to:</span><button type="button" class="'+(selected==='rider'?'active':'')+'" aria-pressed="'+(selected==='rider')+'" onclick="'+handler+'(&quot;'+safeId+'&quot;,&quot;rider&quot;)">Rider</button><button type="button" class="'+(selected==='mount'?'active':'')+'" aria-pressed="'+(selected==='mount')+'" onclick="'+handler+'(&quot;'+safeId+'&quot;,&quot;mount&quot;)">Mount</button></div>';
+}
+function unitBearerLabel(unit,bearer){return unit?.hasMount?(bearer==='mount'?'Mount':'Rider'):'';}
+function unitBearerPrefix(unit,bearer){const label=unitBearerLabel(unit,bearer);return label?label+': ':'';}
+function unitEquipmentBearerPrefix(unit,id){return unitBearerPrefix(unit,(unit?.equipmentBearers||{})[id]);}
+function updateUnitMountFields(){
+ const enabled=unitCreatorHasMount(),profile=document.getElementById('mountStatProfile');
+ if(profile)profile.classList.toggle('hidden',!enabled);
+ renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();renderPendingCustomRules();renderPendingCustomEquipment();
+}
+
 function rulesForFaction(factionId,selectedIds) {
 const selected=new Set(selectedIds||[]);
 return rules.concat(factionRules.filter(r=>r.factionId===factionId||selected.has(r.id))).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
