@@ -377,6 +377,10 @@ main { padding:16px 120px 16px 28px; }
 .champion-stat-grid input{padding:7px 2px;min-width:0}
 .champion-stat-preview{margin:8px 0 12px}
 .champion-stat-preview strong{color:var(--gold)}
+.unit-command-champion-equipment{margin-top:9px;padding-top:10px;border-top:1px solid var(--line)}
+.unit-command-champion-equipment>strong{display:block;color:var(--gold);margin-bottom:4px}
+.unit-command-champion-equipment .muted{font-size:11px;margin:0 0 8px}
+.champion-equipment-picker .item{padding:9px}
 @media(max-width:760px){.unit-command-group-grid{grid-template-columns:1fr}}
 </style>
 <style>
@@ -466,7 +470,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 </div>
 <div class="field">
 <label>Owning Faction</label>
-<select id="uFaction" onchange="updateUnitCreatorFactionSections();renderUnitRulePicker();renderUnitEquipmentPicker()"></select>
+<select id="uFaction" onchange="updateUnitCreatorFactionSections();renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker()"></select>
 </div>
 <div class="field">
 <label>Category</label>
@@ -560,6 +564,11 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 <label>A<input id="uChampionA" placeholder="-"></label>
 <label>Ld<input id="uChampionLd" placeholder="-"></label>
 </div>
+</div>
+<div class="unit-command-champion-equipment">
+<strong>Champion Equipment</strong>
+<p class="muted">Configure this model's own starting equipment and paid options, independently from the rest of the unit.</p>
+<div id="championEquipmentPicker" class="rule-grid"></div>
 </div>
 </div>
 </div>
@@ -966,6 +975,8 @@ let factionMagicItems = [];
 let equipment = [];
 let editingBasicEquipmentIds = [];
 let editingOptionCosts = {};
+let editingChampionBasicEquipmentIds = [];
+let editingChampionOptionCosts = {};
 let armies = [];
 let armiesOfInfamy = [];
 let selectedArmyId = null;
@@ -1726,6 +1737,37 @@ function updateOptionCost(id,value) {
 editingOptionCosts[id]=value;
 }
 
+function setChampionEquipmentMode(id,mode,checked){
+ if(mode==="basic"){
+  if(checked){if(!editingChampionBasicEquipmentIds.includes(id))editingChampionBasicEquipmentIds.push(id);delete editingChampionOptionCosts[id];}
+  else editingChampionBasicEquipmentIds=editingChampionBasicEquipmentIds.filter(x=>x!==id);
+ }else if(checked){
+  editingChampionBasicEquipmentIds=editingChampionBasicEquipmentIds.filter(x=>x!==id);
+  if(editingChampionOptionCosts[id]===undefined)editingChampionOptionCosts[id]=0;
+ }else delete editingChampionOptionCosts[id];
+ renderChampionEquipmentPicker();
+}
+function updateChampionEquipmentOptionCost(id,value){editingChampionOptionCosts[id]=value;}
+function renderChampionEquipmentPicker(){
+ const groups=["Melee Weapons","Ranged Weapons","Armour","Additional Equipment"];
+ const factionId=document.getElementById("uFaction")?.value||"";
+ const visibleEquipment=equipment.concat(factionEquipment.filter(e=>e.factionId===factionId));
+ const el=document.getElementById("championEquipmentPicker");if(!el)return;
+ el.innerHTML=groups.map(group=>{
+  const items=visibleEquipment.filter(e=>equipmentGroup(e)===group);
+  if(!items.length)return "";
+  const cards=items.map(e=>{
+   const included=editingChampionBasicEquipmentIds.includes(e.id),paid=Object.prototype.hasOwnProperty.call(editingChampionOptionCosts,e.id);
+   let html='<div class="rule-option"><strong>'+esc(e.name)+'</strong><div class="equip-modes">';
+   html+='<label><input type="checkbox" '+(included?'checked':'')+' onchange="setChampionEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;basic&quot;,this.checked)"> Included</label>';
+   html+='<label><input type="checkbox" '+(paid?'checked':'')+' onchange="setChampionEquipmentMode(&quot;'+esc(e.id)+'&quot;,&quot;paid&quot;,this.checked)"> Paid option</label></div>';
+   if(paid)html+='<div class="equipment-cost"><label>Cost in the army list (pts)</label><input type="number" min="0" step="1" value="'+esc(editingChampionOptionCosts[e.id]??0)+'" oninput="updateChampionEquipmentOptionCost(&quot;'+esc(e.id)+'&quot;,this.value)" placeholder="0"></div>';
+   return html+'</div>';
+  }).join("");
+  return '<div class="item" style="grid-column:1/-1"><strong>'+esc(group)+'</strong><div class="rule-grid" style="margin-top:8px">'+cards+'</div></div>';
+ }).join("")||'<p class="muted">No equipment in the library.</p>';
+}
+
 function renderUnitEquipmentPicker() {
 const groups=["Melee Weapons","Ranged Weapons","Armour","Additional Equipment"];
 const factionId=document.getElementById("uFaction")?.value||"";
@@ -1896,6 +1938,10 @@ const championStats={};
 const commandGroupConfig={
  roles:commandGroupRoles,
  championStats,
+ championEquipment:{
+  basicEquipmentIds:[...editingChampionBasicEquipmentIds],
+  optionEquipment:Object.keys(editingChampionOptionCosts).map(id=>({id,cost:parsePointCost(editingChampionOptionCosts[id])}))
+ },
  championMagicItemLimit:parsePointCost(document.getElementById("uCommandChampionMagicItemLimit").value),
  magicStandardLimit:parsePointCost(document.getElementById("uCommandMagicStandardLimit").value),
  championChaosMutationLimit:parsePointCost(existingCommandGroup?.championChaosMutationLimit),
@@ -1981,8 +2027,8 @@ updateUnitCommandGroupFields();
 document.getElementById("uWizardLevel").value="0";pendingWizardLores=[];renderWizardUpgradeFields();
 pendingCustomRules=[];pendingCustomEquipment=[];pendingMagicItems=[];pendingChaosMutations=[];resetUnitCustomEquipmentForm();updateUnitCreatorFactionSections();
 document.getElementById("unitMagicItemName").value="";document.getElementById("unitMagicItemDesc").value="";document.getElementById("unitChaosMutationName").value="";document.getElementById("unitChaosMutationDesc").value="";renderUnitSpecialLists();
-editingRuleIds=[];editingRuleValues={};editingRuleFactions={};editingBasicEquipmentIds=[];editingOptionCosts={};
-renderPendingCustomRules();renderPendingCustomEquipment();renderUnitRulePicker();renderUnitEquipmentPicker();renderUnitCostSummary();
+editingRuleIds=[];editingRuleValues={};editingRuleFactions={};editingBasicEquipmentIds=[];editingOptionCosts={};editingChampionBasicEquipmentIds=[];editingChampionOptionCosts={};
+renderPendingCustomRules();renderPendingCustomEquipment();renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();renderUnitCostSummary();
 }
 
 function editUnit(id) {
@@ -2018,6 +2064,10 @@ document.getElementById("uCommandMusicianEnabled").checked=!!commandMusician;
 document.getElementById("uCommandMusicianCost").value=commandMusician?.cost??"";
 const championStats=commandGroup.championStats||{};
 ["M","WS","BS","S","T","W","I","A","Ld"].forEach(k=>{document.getElementById("uChampion"+k).value=championStats[k]??"";});
+const championEquipment=commandGroup.championEquipment||{};
+editingChampionBasicEquipmentIds=Array.isArray(championEquipment.basicEquipmentIds)?[...championEquipment.basicEquipmentIds]:[];
+editingChampionOptionCosts={};
+(Array.isArray(championEquipment.optionEquipment)?championEquipment.optionEquipment:[]).forEach(o=>{if(o?.id)editingChampionOptionCosts[o.id]=parsePointCost(o.cost);});
 updateUnitCommandGroupFields();
 ["M","WS","BS","S","T","W","I","A","Ld"].forEach(k=>{document.getElementById("s"+k).value=u.stats?.[k]||"";});
 editingRuleIds=u.ruleIds||[];editingRuleValues=u.ruleValues||{};editingRuleFactions=u.ruleFactions||{};
@@ -2028,7 +2078,7 @@ pendingCustomRules=(u.customRules||[]).map(r=>({...r}));
 pendingCustomEquipment=(u.customEquipment||[]).filter(e=>!["magic item","magic items","chaos mutation","chaos mutations"].includes(String(e.category||"").toLowerCase())).map(e=>({...e,weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined}));
 pendingMagicItems=unitItemList(u,"magicItems","magic item");pendingChaosMutations=unitItemList(u,"chaosMutations","chaos mutation");renderUnitSpecialLists();
 resetUnitCustomEquipmentForm();
-renderPendingCustomRules();renderPendingCustomEquipment();renderUnitRulePicker();renderUnitEquipmentPicker();
+renderPendingCustomRules();renderPendingCustomEquipment();renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();
 document.querySelectorAll(".tabs button")[0].click();window.scrollTo({top:0,behavior:"smooth"});
 }
 
