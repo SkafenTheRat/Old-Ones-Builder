@@ -546,7 +546,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 <p class="muted">Choose each command group upgrade independently. Set the upgrade cost and the separate magic allowance for the Champion and Standard Bearer.</p>
 <div class="unit-command-group-grid">
 <div class="unit-command-group-card">
-<label class="unit-command-group-toggle"><input id="uCommandChampionEnabled" type="checkbox" onchange="updateUnitCommandGroupFields()"> Champion</label>
+<label class="unit-command-group-toggle"><input id="uCommandChampionEnabled" type="checkbox" onchange="updateUnitCommandGroupFields();renderChampionEquipmentPicker()"> Champion</label>
 <div id="uCommandChampionFields" class="unit-command-group-fields hidden">
 <div class="field"><label>Champion upgrade cost (pts)</label><input id="uCommandChampionCost" type="number" min="0" step="1" placeholder="0"></div>
 <div class="field"><label>Champion Magic Items allowance (pts)</label><input id="uCommandChampionMagicItemLimit" type="number" min="0" step="1" placeholder="0"></div>
@@ -1939,6 +1939,7 @@ const commandGroupConfig={
  roles:commandGroupRoles,
  championStats,
  championEquipment:{
+  configured:true,
   basicEquipmentIds:[...editingChampionBasicEquipmentIds],
   optionEquipment:Object.keys(editingChampionOptionCosts).map(id=>({id,cost:parsePointCost(editingChampionOptionCosts[id])}))
  },
@@ -2016,6 +2017,7 @@ function updateUnitCommandGroupFields(){
   const checkbox=document.getElementById(checkboxId),fields=document.getElementById(fieldsId);
   if(checkbox&&fields)fields.classList.toggle("hidden",!checkbox.checked);
  });
+ renderChampionEquipmentPicker();
 }
 function resetUnitForm() {
 ["uName","uPoints","uDesc","editUnitId","uBaseSize","uUnitSize","uWizardUpgrade2","uWizardUpgrade3","uWizardUpgrade4","unitMagicItemLimit","unitChaosMutationLimit","uCommandChampionCost","uCommandChampionMagicItemLimit","uChampionM","uChampionWS","uChampionBS","uChampionS","uChampionT","uChampionW","uChampionI","uChampionA","uChampionLd","uCommandStandardBearerCost","uCommandMagicStandardLimit","uCommandMusicianCost","sM","sWS","sBS","sS","sT","sW","sI","sA","sLd","customRuleName","customRuleDesc","unitCustomEquipmentEditId","unitCustomEquipmentName","unitCustomEquipmentDesc","unitCustomEquipmentRange","unitCustomEquipmentStrength","unitCustomEquipmentAp","unitCustomEquipmentSpecialRules","unitCustomEquipmentNotes"].forEach(id=>document.getElementById(id).value="");
@@ -2638,8 +2640,14 @@ function defaultArmyEquipmentChoices(unit,selectedOptionIds=[]){
 }
 function armyChampionProfileEquipmentItems(unit){
  const config=armyCommandGroupDefinition(unit)?.championEquipment||{},items=new Map();
- (Array.isArray(config.basicEquipmentIds)?config.basicEquipmentIds:[]).forEach(id=>{const item=equipmentById(id);if(item)items.set(id,{...item,id,cost:0,included:true});});
- (Array.isArray(config.optionEquipment)?config.optionEquipment:[]).forEach(option=>{const item=equipmentById(option.id);if(item&&!items.has(option.id))items.set(option.id,{...item,id:option.id,cost:parsePointCost(option.cost),included:false});});
+ const configured=config.configured===true
+  ||(Array.isArray(config.basicEquipmentIds)&&config.basicEquipmentIds.length>0)
+  ||(Array.isArray(config.optionEquipment)&&config.optionEquipment.length>0);
+ const profile=normalizeUnit(unit);
+ const basicIds=configured?(Array.isArray(config.basicEquipmentIds)?config.basicEquipmentIds:[]):(profile.basicEquipmentIds||[]);
+ const options=configured?(Array.isArray(config.optionEquipment)?config.optionEquipment:[]):(profile.optionEquipment||[]);
+ basicIds.forEach(id=>{const item=equipmentById(id);if(item)items.set(id,{...item,id,cost:0,included:true});});
+ options.forEach(option=>{const item=equipmentById(option.id);if(item&&!items.has(option.id))items.set(option.id,{...item,id:option.id,cost:parsePointCost(option.cost),included:false});});
  return [...items.values()];
 }
 function defaultArmyChampionEquipmentChoices(unit,selectedOptionIds=[]){
@@ -3139,7 +3147,8 @@ function renderArmyChampionEquipmentRadioGroup(entry,group,items,selectedId,allo
 }
 function renderArmyChampionEquipment(entry,unit){
  if(!entry?.commandGroup?.champion)return "";
- const all=armyChampionProfileEquipmentItems(unit);if(!all.length)return "";
+ const all=armyChampionProfileEquipmentItems(unit);
+ if(!all.length)return '<section class="army-unit-profile-section army-champion-equipment"><h4>Champion Equipment</h4><p class="army-profile-empty">No equipment is available for this Champion. Add starting equipment or paid options in Unit Creator.</p></section>';
  const starting=all.filter(item=>item.included),optional=all.filter(item=>!item.included),choices=entry.championSelectedEquipmentChoices||{};
  const byGroup=(items,group)=>items.filter(item=>armyEquipmentGroup(item)===group);
  const weaponHtml=renderArmyChampionEquipmentRadioGroup(entry,"Weapons",byGroup(optional,"Weapons"),choices.Weapons,false,byGroup(starting,"Weapons"));
