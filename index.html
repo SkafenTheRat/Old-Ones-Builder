@@ -451,7 +451,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 
 <div class="tabs">
 <button class="active" onclick="showTab('army',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army</button>
-<button onclick="showTab('infamy',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army Lists</button>
+<button onclick="showTab('infamy',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Army of Infamy Creator</button>
 <button onclick="showTab('catalogue',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Unit Library</button>
 <button onclick="showTab('equipment',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Equipment Library</button>
 <button data-tab-id="spells" onclick="showTab('spells',this)"><span class="tab-drag-handle" aria-hidden="true" title="Drag to reorder"></span>Spells Library</button>
@@ -668,7 +668,7 @@ Select the rules you want to assign. If a rule requires a value in brackets, ent
 
 <section id="infamy" class="tab hidden">
 <div class="panel">
-<h2>Army Lists &amp; Army of Infamy Creator</h2>
+<h2>Army of Infamy Creator</h2>
 <p class="muted">Built-in Beastmen army lists are shown below. Click a list name to view its composition and special rules. You can also create your own Army of Infamy for any faction.</p>
 <div class="grid">
 <div class="field"><label>Parent Faction</label><select id="iFaction"></select></div>
@@ -1467,8 +1467,8 @@ factions=JSON.parse(localStorage.getItem("ow_factions"))||[];
 const catalogueFactions=["Beastmen Brayherds","Chaos Dwarfs","Daemons of Chaos","Dark Elves","Dwarfen Mountain Holds","Empire of Man","Grand Cathay","High Elf Realms","Kingdom of Bretonnia","Lizardmen","Ogre Kingdoms","Orc & Goblin Tribes","Renegade Crowns","Skaven","Tomb Kings of Khemri","Vampire Counts","Warriors of Chaos","Wood Elf Realms","Mercenaries"];
 catalogueFactions.forEach(name=>{if(!factions.some(f=>f.name.toLowerCase()===name.toLowerCase()))factions.push({id:"catalogue_"+name.toLowerCase().replace(/[^a-z0-9]+/g,"_"),name,desc:"Faction catalogue entry — unit and army-list data must be verified against its current source."});});
 units=(JSON.parse(localStorage.getItem("ow_units"))||[]).map(normalizeUnit);
-armies=JSON.parse(localStorage.getItem("ow_armies"))||[];
-if(!Array.isArray(armies)) armies=[];
+const savedArmies=JSON.parse(localStorage.getItem("ow_armies"));
+armies=Array.isArray(savedArmies)?savedArmies.filter(a=>a&&typeof a==="object").map(a=>({...a,entries:Array.isArray(a.entries)?a.entries:[],compositionFormat:a.compositionFormat||"Open War"})):[];
 armiesOfInfamy=JSON.parse(localStorage.getItem("ow_armies_of_infamy"))||[];
 if(!Array.isArray(armiesOfInfamy)) armiesOfInfamy=[];
 normalizeRenegadeCrownsFaction();
@@ -2152,6 +2152,7 @@ function renderUnitCustomEquipment(items,unit){
   return html+'</div>';
  }).join("");
 }
+const UNIT_CATEGORY_ORDER=["Hero","Characters","Character","Core","Special","Rare","Mercenary","Mercenaries","Other"];
 function unitCategoryLabel(unit){
  const raw=String(typeof unit==="string"?unit:(unit?.category||"Other")).trim()||"Other";
  return UNIT_CATEGORY_ORDER.find(name=>name.toLowerCase()===raw.toLowerCase())||raw;
@@ -2625,7 +2626,7 @@ factionRules=Array.isArray(d.factionRules)?d.factionRules:[];
 factionEquipment=Array.isArray(d.factionEquipment)?d.factionEquipment:[];
 magicItems=Array.isArray(d.magicItems)?d.magicItems:[];
 factionMagicItems=Array.isArray(d.factionMagicItems)?d.factionMagicItems:[];
-armies=Array.isArray(d.armies)?d.armies:[];
+armies=Array.isArray(d.armies)?d.armies.filter(a=>a&&typeof a==="object").map(a=>({...a,entries:Array.isArray(a.entries)?a.entries:[],compositionFormat:a.compositionFormat||"Open War"})):[];
 armiesOfInfamy=Array.isArray(d.armiesOfInfamy)?d.armiesOfInfamy:[];
 removeUnavailableWeapons();
 seedBeastmenCatalogue();
@@ -3252,7 +3253,8 @@ function armyCompositionCategory(unit){
  if(!unit)return "Other";
  if(isMercenaryUnit(unit))return "Mercenaries";
  const category=String(unit.category||"").trim().toLowerCase();
- if(category==="hero"||category==="character"||category==="characters")return "Characters";
+ if(["hero","heroes","character","characters"].includes(category))return "Characters";
+ if(category==="mercenary"||category==="mercenaries")return "Mercenaries";
  if(category==="core")return "Core";
  if(category==="special")return "Special";
  if(category==="rare")return "Rare";
@@ -3569,6 +3571,7 @@ function toggleArmyUnitPicker(category){
 function addArmyEntry(category,unitId) {
 const army=armies.find(a=>a.id===selectedArmyId);
 if(!army)return;
+if(!Array.isArray(army.entries))army.entries=[];
 const validCategories=["Characters","Core","Special","Rare","Mercenaries"];
 if(!validCategories.includes(category)){alert("Choose a valid unit category.");return;}
 if(!unitId){alert("Choose a unit to add.");return;}
@@ -3649,6 +3652,7 @@ if(!belongsToArmyFaction&&!isSharedMercenary) return false;
 if(!armyList) return true; // Grand Army: faction units and the shared Mercenaries pool are available.
 const allowed=Array.isArray(armyList.allowedUnitIds)?armyList.allowedUnitIds:[];
 const allowedNames=new Set((Array.isArray(armyList.allowedUnitNames)?armyList.allowedUnitNames:[]).map(name=>String(name).toLowerCase()));
+if(armyList.unitAccessConfigured===true)return allowed.includes(unit.id)||allowedNames.has(String(unit.name||"").toLowerCase());
 if(!allowed.length&&!allowedNames.size)return true;
 return allowed.includes(unit.id)||allowedNames.has(String(unit.name||"").toLowerCase());
 }
@@ -3812,7 +3816,7 @@ const el=document.getElementById("iUnitAccess");
 if(!el) return;
 const current=armiesOfInfamy.find(x=>x.id===document.getElementById("editInfamyId")?.value);
 const allowed=new Set(current?.allowedUnitIds||[]);
-const isChecked=u=>!current||!current.allowedUnitIds?.length||allowed.has(u.id);
+const isChecked=u=>current?.unitAccessConfigured===true?allowed.has(u.id):!current||!current.allowedUnitIds?.length||allowed.has(u.id);
 const renderGroup=(title,list)=>list.length?'<div class="muted" style="grid-column:1/-1;margin-top:8px"><strong>'+esc(title)+'</strong></div>'+unitCategoryGroups(list).map(group=>'<section class="unit-category-group" style="grid-column:1/-1"><h4 class="unit-category-heading">'+esc(group.name)+'</h4><div class="rule-grid">'+group.items.map(u=>'<div class="rule-option"><button type="button" class="choice-button infamy-unit '+(isChecked(u)?"selected":"")+'" data-unit-id="'+esc(u.id)+'" aria-pressed="'+isChecked(u)+'" onclick="toggleInfamyUnit(this)"><span class="choice-main"><strong>'+esc(u.name)+'</strong></span><span class="choice-status">'+(isChecked(u)?"Selected":"Select")+'</span></button></div>').join("")+'</div></section>').join(""):"";
 const factionUnits=units.filter(u=>u.factionId===factionId).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
 const mercenaryUnits=units.filter(isMercenaryUnit).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}));
@@ -3834,7 +3838,7 @@ if(!name){alert("Enter an Army of Infamy name.");return;}
 const num=id=>{const v=document.getElementById(id).value;return v===""?null:Math.max(0,Math.min(100,Number(v)));};
 const allowedUnitIds=[...document.querySelectorAll(".infamy-unit[aria-pressed=\"true\"]")].map(x=>x.dataset.unitId);
 const id=document.getElementById("editInfamyId").value;
-const record={id:id||uid(),factionId,name,description:document.getElementById("iDesc").value.trim(),source:document.getElementById("iSource").value.trim(),limits:{charactersMax:num("iCharacters"),coreMin:num("iCore"),specialMax:num("iSpecial"),rareMax:num("iRare"),mercenariesMax:num("iMercenaries")},rulesText:document.getElementById("iRules").value.trim(),allowedUnitIds};
+const record={id:id||uid(),factionId,name,description:document.getElementById("iDesc").value.trim(),source:document.getElementById("iSource").value.trim(),limits:{charactersMax:num("iCharacters"),coreMin:num("iCore"),specialMax:num("iSpecial"),rareMax:num("iRare"),mercenariesMax:num("iMercenaries")},rulesText:document.getElementById("iRules").value.trim(),allowedUnitIds,unitAccessConfigured:true};
 const index=armiesOfInfamy.findIndex(x=>x.id===record.id);
 if(index>=0) armiesOfInfamy[index]=record; else armiesOfInfamy.push(record);
 save();resetInfamyForm();renderInfamy();refreshArmyInfamyOptions();
