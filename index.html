@@ -382,11 +382,8 @@ main { padding:16px 120px 16px 28px; }
 .unit-command-champion-equipment .muted{font-size:11px;margin:0 0 8px}
 .champion-equipment-picker .item{padding:9px}
 #championEquipmentPicker{max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
-.mount-stat-profile{margin:10px 0;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.mount-stat-profile{margin:12px 0;padding:0;background:transparent;border:0;border-radius:0}
 .mount-stat-profile>strong{display:block;color:var(--gold);margin-bottom:5px}
-.mount-stat-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:7px 0 0}
-.mount-stat-grid label{font-size:11px}
-.mount-stat-grid input{padding:7px 2px;min-width:0}
 .mount-owner-picker{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
 .mount-owner-picker>span{font-size:10px;color:var(--muted);margin-right:2px}
 .mount-owner-picker button{padding:4px 8px;font-size:10px;line-height:1.2;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:4px}
@@ -516,7 +513,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 <h3>Base Size, Unit Size & Troop Type</h3>
 <div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div><div class="field"><label><input id="uNamedCharacter" type="checkbox"> Named Character</label><small class="muted">Exempt from selected Grand Melee / Combined Arms limits where the rules allow.</small></div></div>
 <div class="field"><label><input id="uHasMount" type="checkbox" onchange="updateUnitMountFields()"> Mount</label></div>
-<div id="mountStatProfile" class="mount-stat-profile hidden"><strong>Mount Stat Profile</strong><p class="muted">Enter the mount's M, WS, BS, S, T, W, I, A and Ld characteristics.</p><div class="stat-grid mount-stat-grid"><label>M<input id="uMountM" placeholder="-"></label><label>WS<input id="uMountWS" placeholder="-"></label><label>BS<input id="uMountBS" placeholder="-"></label><label>S<input id="uMountS" placeholder="-"></label><label>T<input id="uMountT" placeholder="-"></label><label>W<input id="uMountW" placeholder="-"></label><label>I<input id="uMountI" placeholder="-"></label><label>A<input id="uMountA" placeholder="-"></label><label>Ld<input id="uMountLd" placeholder="-"></label></div></div>
+<div id="mountStatProfile" class="mount-stat-profile hidden"><strong>Mount Stat Profile</strong><p class="muted">Enter the mount's M, WS, BS, S, T, W, I, A and Ld characteristics.</p><div class="stat-grid"><label>M<input id="uMountM" placeholder="-"></label><label>WS<input id="uMountWS" placeholder="-"></label><label>BS<input id="uMountBS" placeholder="-"></label><label>S<input id="uMountS" placeholder="-"></label><label>T<input id="uMountT" placeholder="-"></label><label>W<input id="uMountW" placeholder="-"></label><label>I<input id="uMountI" placeholder="-"></label><label>A<input id="uMountA" placeholder="-"></label><label>Ld<input id="uMountLd" placeholder="-"></label></div></div>
 <h3>Wizard</h3>
 <div class="field"><label>Starting Wizard Level</label><select id="uWizardLevel" onchange="renderWizardUpgradeFields()"><option value="0">No Wizard</option><option value="1">Wizard Level 1 (starting)</option><option value="2">Wizard Level 2 (starting)</option><option value="3">Wizard Level 3 (starting)</option><option value="4">Wizard Level 4 (starting)</option></select></div>
 <div id="wizardUpgradeFields" class="grid hidden">
