@@ -2329,6 +2329,8 @@ const mutations=selectedMutations.length
 const magicItems=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicItems)?profile.armySelectedMagicItems:unitItemList(profile,"magicItems","magic item"));
 const magicStandards=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicStandards)?profile.armySelectedMagicStandards:[]);
 const commandGroupNotes=Array.isArray(profile.armyCommandGroupNotes)?profile.armyCommandGroupNotes:[];
+const championEquipment=Array.isArray(profile.armyChampionEquipment)?profile.armyChampionEquipment:[];
+const championEquipmentHtml=championEquipment.length?'<p class="compact-line"><strong>Champion Equipment:</strong> '+championEquipment.map(item=>esc(item.name)+(parsePointCost(item.cost)?' (+'+parsePointCost(item.cost)+' pts)':'')).join(", ")+'</p>':"";
 const wizardLevel=Number(profile.armySelectedWizardLevel??profile.wizardLevel??0);
 const wizardLores=Array.isArray(profile.wizardLores)?profile.wizardLores:[];
 const armyExclusiveChoiceNotes=Array.isArray(profile.armyExclusiveChoiceNotes)?profile.armyExclusiveChoiceNotes:[];
@@ -2351,6 +2353,7 @@ ${championStatsLine}
 <p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}${profile.isNamedCharacter?' · <strong>Named Character</strong>':""}</p>
 <p class="compact-line"><strong>Equipment:</strong> ${included.length?included.map(e=>esc(e.name)).join(", "):"—"}</p>
 ${commandGroupNotes.length?'<p class="compact-line"><strong>Command Group:</strong> '+commandGroupNotes.map(esc).join(", ")+'</p>':""}
+${championEquipmentHtml}
 ${armyExclusiveChoiceNotes.length?'<p class="compact-line"><strong>Unit choices:</strong> '+armyExclusiveChoiceNotes.map(esc).join("; ")+'</p>':""}
 ${magicStandards.length?'<p class="compact-line"><strong>Magic Standard:</strong> '+magicStandards.map(e=>esc(e.name)).join(", ")+'</p>':""}
 ${magicItems.length?'<p class="compact-line"><strong>Magic Items:</strong> '+magicItems.map(e=>esc(e.name)).join(", ")+'</p>':""}
@@ -2376,6 +2379,7 @@ ${championStatsLine}
 ${included.length?`<ul class="plain">${included.map(e=>`<li><strong>${esc(e.name)}</strong>${e.desc? ` — ${esc(e.desc)}`:""}</li>`).join("")}</ul>`:'<p class="empty-line">No equipment.</p>'}
 </section>
 ${commandGroupNotes.length?`<section><h3>Command Group</h3><ul class="plain">${commandGroupNotes.map(choice=>'<li>'+esc(choice)+'</li>').join("")}</ul></section>`:""}
+${championEquipment.length?`<section><h3>Champion Equipment</h3><ul class="plain">${championEquipment.map(item=>'<li>'+esc(item.name)+(parsePointCost(item.cost)?' <span class="pts">+'+parsePointCost(item.cost)+' pts</span>':"")+'</li>').join("")}</ul></section>`:""}
 ${armyExclusiveChoiceNotes.length?`<section><h3>Unit choices</h3><ul class="plain">${armyExclusiveChoiceNotes.map(choice=>'<li>'+esc(choice)+'</li>').join("")}</ul></section>`:""}
 ${magicStandards.length?`<section><h3>Magic Standard</h3>${renderUnitSimpleItems(magicStandards)}</section>`:""}
 ${options.length?`<section>
@@ -2486,7 +2490,7 @@ function exportUnitsPdf() {
     const chosen=group.options.find(option=>option.id===entry.exclusiveEquipmentChoices?.[group.id]);
     return chosen&&!chosen.item?[group.label+": "+chosen.label]:[];
    });
-   return {unit,qty,entryCost:armyEntryCost(entry),profile:{...profile,points:armyEntryUnitCost(entry),optionEquipment:selectedOptions,armyExclusiveChoiceNotes:exclusiveChoiceNotes,armyCommandGroupNotes:armyEntryCommandGroupNotes(entry,unit),armySelectedChampion:!!entry.commandGroup?.champion,armySelectedMagicItems:armyEntryChosenMagicItems(entry,unit),armySelectedMagicStandards:armyEntryChosenMagicStandards(entry,unit),armySelectedChaosMutations:armyEntryChosenMutations(entry,unit),armySelectedWizardLevel:entry.selectedWizardLevel??unit.wizardLevel??0}};
+   return {unit,qty,entryCost:armyEntryCost(entry),profile:{...profile,points:armyEntryUnitCost(entry),optionEquipment:selectedOptions,armyExclusiveChoiceNotes:exclusiveChoiceNotes,armyCommandGroupNotes:armyEntryCommandGroupNotes(entry,unit),armySelectedChampion:!!entry.commandGroup?.champion,armyChampionEquipment:armyEntryChampionEquipmentItems(entry,unit),armySelectedMagicItems:armyEntryChosenMagicItems(entry,unit),armySelectedMagicStandards:armyEntryChosenMagicStandards(entry,unit),armySelectedChaosMutations:armyEntryChosenMutations(entry,unit),armySelectedWizardLevel:entry.selectedWizardLevel??unit.wizardLevel??0}};
   }).filter(Boolean);
   if(!resolved.length){alert("This army has no units to export yet.");return;}
   const totalModels=resolved.reduce((sum,x)=>sum+x.qty,0),points=armyTotal(army);
