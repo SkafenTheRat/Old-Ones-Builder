@@ -384,10 +384,24 @@ main { padding:16px 120px 16px 28px; }
 #championEquipmentPicker{max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
 .mount-stat-profile{margin:12px 0;padding:0;background:transparent;border:0;border-radius:0}
 .mount-stat-profile>strong{display:block;color:var(--gold);margin-bottom:5px}
-.mount-owner-picker{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.mount-field{margin:8px 0 14px}
+.mount-toggle{position:relative;display:flex!important;align-items:center;gap:12px;width:100%;margin:0!important;padding:12px 14px;background:linear-gradient(110deg,#29231d,#211c18);border:1px solid var(--line);border-radius:7px;color:var(--text)!important;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s}
+.mount-toggle:hover,.mount-toggle.is-active{border-color:var(--gold);background:linear-gradient(110deg,#352a1d,#282019);box-shadow:0 3px 12px rgba(0,0,0,.16)}
+.mount-toggle input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.mount-toggle-check{display:flex;flex:0 0 21px;width:21px;height:21px;align-items:center;justify-content:center;border:1px solid #8b7145;border-radius:5px;background:#1b1713;color:#20180f;font-size:15px;font-weight:900;transition:background .16s,border-color .16s}
+.mount-toggle input:checked+.mount-toggle-check{background:var(--gold);border-color:#e2c47f}
+.mount-toggle input:checked+.mount-toggle-check:after{content:"✓"}
+.mount-toggle input:focus-visible+.mount-toggle-check{outline:2px solid var(--gold);outline-offset:3px}
+.mount-toggle-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.mount-toggle-copy strong{color:var(--gold);font-size:14px;line-height:1.25}
+.mount-toggle-copy small{color:var(--muted);font-size:11px;line-height:1.35;font-weight:400}
+.mount-toggle-badge{flex:0 0 auto;padding:4px 7px;border:1px solid #685333;border-radius:4px;color:#c5a15e;font-size:9px;font-weight:700;letter-spacing:.7px}
+.mount-owner-picker{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
 .mount-owner-picker>span{font-size:10px;color:var(--muted);margin-right:2px}
-.mount-owner-picker button{padding:4px 8px;font-size:10px;line-height:1.2;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:4px}
-.mount-owner-picker button.active{background:#493820;border-color:var(--gold);color:var(--gold);font-weight:700}
+.mount-owner-option{display:inline-flex!important;align-items:center;gap:5px;margin:0!important;padding:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--text)!important;font-size:10px;line-height:1.2;cursor:pointer}
+.mount-owner-option:hover,.mount-owner-option.is-active{background:#493820;border-color:var(--gold);color:var(--gold)!important}
+.mount-owner-option input{width:13px!important;height:13px!important;flex:0 0 13px;margin:0!important;accent-color:var(--gold)}
+.mount-owner-option span{font-size:10px}
 @media(max-width:760px){.unit-command-group-grid{grid-template-columns:1fr}}
 </style>
 <style>
@@ -512,7 +526,7 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 
 <h3>Base Size, Unit Size & Troop Type</h3>
 <div class="grid"><div class="field"><label>Base Size (mm)</label><input id="uBaseSize" placeholder="e.g. 25x25, 30x60, 50x50"></div><div class="field"><label>Unit Size (models)</label><input id="uUnitSize" placeholder="e.g. 5+, 2-9, 0-1, 1"></div><div class="field"><label>Troop Type</label><input id="uTroopType" placeholder="e.g. Regular Infantry, Heavy Cavalry, Behemoth"></div><div class="field"><label><input id="uNamedCharacter" type="checkbox"> Named Character</label><small class="muted">Exempt from selected Grand Melee / Combined Arms limits where the rules allow.</small></div></div>
-<div class="field"><label><input id="uHasMount" type="checkbox" onchange="updateUnitMountFields()"> Mount</label></div>
+<div class="field mount-field"><label class="mount-toggle" for="uHasMount"><input id="uHasMount" type="checkbox" onchange="updateUnitMountFields()"><span class="mount-toggle-check" aria-hidden="true"></span><span class="mount-toggle-copy"><strong>Mount</strong><small>Add a separate mount profile and assign equipment or rules to either model.</small></span><span class="mount-toggle-badge">OPTIONAL</span></label></div>
 <div id="mountStatProfile" class="mount-stat-profile hidden"><strong>Mount Stat Profile</strong><p class="muted">Enter the mount's M, WS, BS, S, T, W, I, A and Ld characteristics.</p><div class="stat-grid"><label>M<input id="uMountM" placeholder="-"></label><label>WS<input id="uMountWS" placeholder="-"></label><label>BS<input id="uMountBS" placeholder="-"></label><label>S<input id="uMountS" placeholder="-"></label><label>T<input id="uMountT" placeholder="-"></label><label>W<input id="uMountW" placeholder="-"></label><label>I<input id="uMountI" placeholder="-"></label><label>A<input id="uMountA" placeholder="-"></label><label>Ld<input id="uMountLd" placeholder="-"></label></div></div>
 <h3>Wizard</h3>
 <div class="field"><label>Starting Wizard Level</label><select id="uWizardLevel" onchange="renderWizardUpgradeFields()"><option value="0">No Wizard</option><option value="1">Wizard Level 1 (starting)</option><option value="2">Wizard Level 2 (starting)</option><option value="3">Wizard Level 3 (starting)</option><option value="4">Wizard Level 4 (starting)</option></select></div>
@@ -1540,13 +1554,13 @@ factions.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("");
 function addCustomRuleToUnit(){
  const name=document.getElementById('customRuleName').value.trim(),desc=document.getElementById('customRuleDesc').value.trim();
  if(!name){alert('Enter a rule name.');return;}
- pendingCustomRules.push({id:uid(),name,desc,bearer:'rider'});
+ pendingCustomRules.push({id:uid(),name,desc,bearer:['rider']});
  document.getElementById('customRuleName').value='';document.getElementById('customRuleDesc').value='';
  renderPendingCustomRules();
 }
-function setPendingCustomRuleBearer(id,bearer){
+function setPendingCustomRuleBearer(id,bearer,checked){
  const rule=pendingCustomRules.find(x=>x.id===id);if(!rule)return;
- rule.bearer=bearer==='mount'?'mount':'rider';renderPendingCustomRules();
+ rule.bearer=updateUnitBearerSelection(rule.bearer,bearer,checked);renderPendingCustomRules();
 }
 function renderPendingCustomRules(){
  const el=document.getElementById('pendingCustomRules');if(!el)return;
@@ -1582,7 +1596,7 @@ function addCustomEquipmentToUnit(){
  if(!name){alert('Enter an equipment name.');return;}
  if(pendingCustomEquipment.some(e=>e.id!==editId&&e.name.toLowerCase()===name.toLowerCase())){alert('This custom equipment already exists for this unit.');return;}
  const existing=editId?pendingCustomEquipment.find(e=>e.id===editId):null;
- const item={...(existing||{}),id:editId||uid(),name,category,bearer:existing?.bearer==='mount'?'mount':'rider'};
+ const item={...(existing||{}),id:editId||uid(),name,category,bearer:normalizeUnitBearerSelection(existing?.bearer)};
  if(isWeaponEquipment(category)){
   delete item.desc;
   item.weaponProfile={range:document.getElementById('unitCustomEquipmentRange').value.trim(),strength:document.getElementById('unitCustomEquipmentStrength').value.trim(),ap:document.getElementById('unitCustomEquipmentAp').value.trim(),specialRules:document.getElementById('unitCustomEquipmentSpecialRules').value.trim()||'-'};
@@ -1613,9 +1627,9 @@ pendingCustomEquipment=pendingCustomEquipment.filter(e=>e.id!==id);
 if(document.getElementById("unitCustomEquipmentEditId")?.value===id)resetUnitCustomEquipmentForm();
 renderPendingCustomEquipment();
 }
-function setPendingCustomEquipmentBearer(id,bearer){
+function setPendingCustomEquipmentBearer(id,bearer,checked){
  const item=pendingCustomEquipment.find(x=>x.id===id);if(!item)return;
- item.bearer=bearer==='mount'?'mount':'rider';renderPendingCustomEquipment();
+ item.bearer=updateUnitBearerSelection(item.bearer,bearer,checked);renderPendingCustomEquipment();
 }
 function renderPendingCustomEquipment(){
  const el=document.getElementById('pendingCustomEquipment');if(!el)return;
@@ -1642,11 +1656,11 @@ function updateRuleFaction(id,value) { editingRuleFactions[id]=value; }
 function toggleUnitRule(id){
  const selected=editingRuleIds.includes(id);
  toggleRuleValue(id,!selected);
- if(selected)delete editingRuleBearers[id];else if(!editingRuleBearers[id])editingRuleBearers[id]='rider';
+ if(selected)delete editingRuleBearers[id];else if(!editingRuleBearers[id])editingRuleBearers[id]=['rider'];
  renderUnitRulePicker();
 }
-function setUnitRuleBearer(id,bearer){
- editingRuleBearers[id]=bearer==='mount'?'mount':'rider';renderUnitRulePicker();
+function setUnitRuleBearer(id,bearer,checked){
+ editingRuleBearers[id]=updateUnitBearerSelection(editingRuleBearers[id],bearer,checked);renderUnitRulePicker();
 }
 function renderUnitRulePicker(){
  const factionId=document.getElementById("uFaction")?.value||"",visibleRules=rulesForFaction(factionId,editingRuleIds);
@@ -1684,18 +1698,35 @@ return rules.find(r=>r.id===id)||factionRules.find(r=>r.id===id)||null;
 }
 
 function unitCreatorHasMount(){return !!document.getElementById('uHasMount')?.checked;}
+function normalizeUnitBearerSelection(value){
+ const values=Array.isArray(value)?value:[value==='mount'?'mount':'rider'];
+ const selected=['rider','mount'].filter(owner=>values.includes(owner));
+ return selected.length?selected:['rider'];
+}
+function updateUnitBearerSelection(current,bearer,checked){
+ const selected=normalizeUnitBearerSelection(current),owner=bearer==='mount'?'mount':'rider';
+ if(checked&&!selected.includes(owner))selected.push(owner);
+ if(!checked&&selected.includes(owner)&&selected.length>1)selected.splice(selected.indexOf(owner),1);
+ return ['rider','mount'].filter(value=>selected.includes(value));
+}
 function renderMountBearerPicker(id,owner,handler){
  if(!unitCreatorHasMount())return '';
- const selected=owner==='mount'?'mount':'rider',safeId=esc(id);
- return '<div class="mount-owner-picker" role="group" aria-label="Assign to rider or mount"><span>Applies to:</span><button type="button" class="'+(selected==='rider'?'active':'')+'" aria-pressed="'+(selected==='rider')+'" onclick="'+handler+'(&quot;'+safeId+'&quot;,&quot;rider&quot;)">Rider</button><button type="button" class="'+(selected==='mount'?'active':'')+'" aria-pressed="'+(selected==='mount')+'" onclick="'+handler+'(&quot;'+safeId+'&quot;,&quot;mount&quot;)">Mount</button></div>';
+ const selected=normalizeUnitBearerSelection(owner),safeId=esc(id);
+ const option=(value,label)=>'<label class="mount-owner-option '+(selected.includes(value)?'is-active':'')+'"><input type="checkbox" '+(selected.includes(value)?'checked':'')+' onchange="'+handler+'(&quot;'+safeId+'&quot;,&quot;'+value+'&quot;,this.checked)"><span>'+label+'</span></label>';
+ return '<div class="mount-owner-picker" role="group" aria-label="Assign to rider, mount, or both"><span>Applies to:</span>'+option('rider','Rider')+option('mount','Mount')+'</div>';
 }
-function unitBearerLabel(unit,bearer){return unit?.hasMount?(bearer==='mount'?'Mount':'Rider'):'';}
+function unitBearerLabel(unit,bearer){
+ if(!unit?.hasMount)return '';
+ const selected=normalizeUnitBearerSelection(bearer);
+ return selected.length===2?'Rider &amp; Mount':selected[0]==='mount'?'Mount':'Rider';
+}
 function unitBearerPrefix(unit,bearer){const label=unitBearerLabel(unit,bearer);return label?label+': ':'';}
 function unitEquipmentBearerPrefix(unit,id){return unitBearerPrefix(unit,(unit?.equipmentBearers||{})[id]);}
 function championEquipmentBearerPrefix(unit,id){const config=armyCommandGroupDefinition(unit)?.championEquipment||{};return unitBearerPrefix(unit,(config.bearers||{})[id]);}
 function updateUnitMountFields(){
- const enabled=unitCreatorHasMount(),profile=document.getElementById('mountStatProfile');
+ const enabled=unitCreatorHasMount(),profile=document.getElementById('mountStatProfile'),toggle=document.querySelector('.mount-toggle');
  if(profile)profile.classList.toggle('hidden',!enabled);
+ if(toggle)toggle.classList.toggle('is-active',enabled);
  renderUnitRulePicker();renderUnitEquipmentPicker();renderChampionEquipmentPicker();renderPendingCustomRules();renderPendingCustomEquipment();
 }
 
@@ -1743,10 +1774,10 @@ function setEquipmentMode(id,mode,checked){
  }else if(checked){editingBasicEquipmentIds=editingBasicEquipmentIds.filter(x=>x!==id);if(editingOptionCosts[id]===undefined)editingOptionCosts[id]=0;}
  else delete editingOptionCosts[id];
  const selected=editingBasicEquipmentIds.includes(id)||Object.prototype.hasOwnProperty.call(editingOptionCosts,id);
- if(selected&&!editingEquipmentBearers[id])editingEquipmentBearers[id]='rider';if(!selected)delete editingEquipmentBearers[id];
+ if(selected&&!editingEquipmentBearers[id])editingEquipmentBearers[id]=['rider'];if(!selected)delete editingEquipmentBearers[id];
  renderUnitEquipmentPicker();
 }
-function setUnitEquipmentBearer(id,bearer){editingEquipmentBearers[id]=bearer==='mount'?'mount':'rider';renderUnitEquipmentPicker();}
+function setUnitEquipmentBearer(id,bearer,checked){editingEquipmentBearers[id]=updateUnitBearerSelection(editingEquipmentBearers[id],bearer,checked);renderUnitEquipmentPicker();}
 function updateOptionCost(id,value) {
 editingOptionCosts[id]=value;
 }
@@ -1758,10 +1789,10 @@ function setChampionEquipmentMode(id,mode,checked){
  }else if(checked){editingChampionBasicEquipmentIds=editingChampionBasicEquipmentIds.filter(x=>x!==id);if(editingChampionOptionCosts[id]===undefined)editingChampionOptionCosts[id]=0;}
  else delete editingChampionOptionCosts[id];
  const selected=editingChampionBasicEquipmentIds.includes(id)||Object.prototype.hasOwnProperty.call(editingChampionOptionCosts,id);
- if(selected&&!editingChampionEquipmentBearers[id])editingChampionEquipmentBearers[id]='rider';if(!selected)delete editingChampionEquipmentBearers[id];
+ if(selected&&!editingChampionEquipmentBearers[id])editingChampionEquipmentBearers[id]=['rider'];if(!selected)delete editingChampionEquipmentBearers[id];
  renderChampionEquipmentPicker();
 }
-function setChampionEquipmentBearer(id,bearer){editingChampionEquipmentBearers[id]=bearer==='mount'?'mount':'rider';renderChampionEquipmentPicker();}
+function setChampionEquipmentBearer(id,bearer,checked){editingChampionEquipmentBearers[id]=updateUnitBearerSelection(editingChampionEquipmentBearers[id],bearer,checked);renderChampionEquipmentPicker();}
 function updateChampionEquipmentOptionCost(id,value){editingChampionOptionCosts[id]=value;}
 function updateChampionEquipmentOptionCost(id,value){editingChampionOptionCosts[id]=value;}
 function renderChampionEquipmentPicker(){
@@ -1949,7 +1980,7 @@ const commandGroupConfig={
   configured:true,
   basicEquipmentIds:[...editingChampionBasicEquipmentIds],
   optionEquipment:Object.keys(editingChampionOptionCosts).map(id=>({id,cost:parsePointCost(editingChampionOptionCosts[id])})),
-  bearers:{...editingChampionEquipmentBearers}
+  bearers:Object.fromEntries(Object.entries(editingChampionEquipmentBearers).map(([id,value])=>[id,normalizeUnitBearerSelection(value)]))
  },
  championMagicItemLimit:parsePointCost(document.getElementById("uCommandChampionMagicItemLimit").value),
  magicStandardLimit:parsePointCost(document.getElementById("uCommandMagicStandardLimit").value),
@@ -1979,14 +2010,14 @@ wizardLores:Math.max(0,parseInt(document.getElementById("uWizardLevel").value,10
 ruleIds:[...editingRuleIds].sort((a,b)=>String(ruleById(a)?.name||a).localeCompare(String(ruleById(b)?.name||b),undefined,{sensitivity:"base"})),
 ruleValues:{...editingRuleValues},
 ruleFactions:{...editingRuleFactions},
-ruleBearers:{...editingRuleBearers},
+ruleBearers:Object.fromEntries(Object.entries(editingRuleBearers).map(([id,value])=>[id,normalizeUnitBearerSelection(value)])),
 basicEquipmentIds,
 optionEquipment,
 equipmentIds:[...basicEquipmentIds,...optionEquipment.map(o=>o.id)],
 equipmentCosts,
-equipmentBearers:{...editingEquipmentBearers},
-customRules:pendingCustomRules.filter(r=>!r.libraryId).map(r=>({...r,bearer:r.bearer==="mount"?"mount":"rider"})),
-customEquipment:pendingCustomEquipment.map(e=>{const item={...e,bearer:e.bearer==="mount"?"mount":"rider",weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined};if(isWeaponEquipment(item.category))delete item.desc;return item;}),
+equipmentBearers:Object.fromEntries(Object.entries(editingEquipmentBearers).map(([id,value])=>[id,normalizeUnitBearerSelection(value)])),
+customRules:pendingCustomRules.filter(r=>!r.libraryId).map(r=>({...r,bearer:normalizeUnitBearerSelection(r.bearer)})),
+customEquipment:pendingCustomEquipment.map(e=>{const item={...e,bearer:normalizeUnitBearerSelection(e.bearer),weaponProfile:e.weaponProfile?{...e.weaponProfile}:undefined};if(isWeaponEquipment(item.category))delete item.desc;return item;}),
 magicItems:pendingMagicItems.map(e=>({...e})),
 chaosMutations:unitFactionAllowsChaosMutations(factionId)?pendingChaosMutations.map(e=>({...e})):[],
 magicItemLimit:parsePointCost(document.getElementById("unitMagicItemLimit").value),
