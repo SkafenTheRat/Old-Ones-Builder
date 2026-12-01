@@ -361,6 +361,15 @@ main { padding:16px 120px 16px 28px; }
  .builder-search-result{gap:7px;padding:9px 7px}
  .builder-search-result-type{max-width:88px;font-size:9px}
 }
+
+.unit-command-group-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 18px}
+.unit-command-group-card{min-width:0;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:7px}
+.unit-command-group-toggle{display:flex!important;align-items:center;gap:8px;margin:0 0 10px!important;color:var(--gold)!important;font-size:15px!important;font-weight:700}
+.unit-command-group-toggle input{width:16px!important;flex:0 0 16px}
+.unit-command-group-fields{display:grid;grid-template-columns:1fr;gap:9px}
+.unit-command-group-fields .field label{font-size:12px}
+.unit-command-group-fields input{padding:8px}
+@media(max-width:760px){.unit-command-group-grid{grid-template-columns:1fr}}
 </style>
 <style>
 /* Global link colour: applies to existing and dynamically-created links in every state. */
@@ -521,6 +530,30 @@ a, a:link, a:visited, a:hover, a:active, a:focus {
 </div>
 <div class="actions"><button type="button" id="addUnitCustomEquipmentButton" onclick="addCustomEquipmentToUnit()">Add Custom Equipment</button><button type="button" id="cancelUnitCustomEquipmentEdit" class="hidden" onclick="resetUnitCustomEquipmentForm()">Cancel</button></div>
 <div id="pendingCustomEquipment"></div>
+<h3>Command Group Options</h3>
+<p class="muted">Choose each command group upgrade independently. Set the upgrade cost and the separate magic allowance for the Champion and Standard Bearer.</p>
+<div class="unit-command-group-grid">
+<div class="unit-command-group-card">
+<label class="unit-command-group-toggle"><input id="uCommandChampionEnabled" type="checkbox" onchange="updateUnitCommandGroupFields()"> Champion</label>
+<div id="uCommandChampionFields" class="unit-command-group-fields hidden">
+<div class="field"><label>Champion upgrade cost (pts)</label><input id="uCommandChampionCost" type="number" min="0" step="1" placeholder="0"></div>
+<div class="field"><label>Champion Magic Items allowance (pts)</label><input id="uCommandChampionMagicItemLimit" type="number" min="0" step="1" placeholder="0"></div>
+</div>
+</div>
+<div class="unit-command-group-card">
+<label class="unit-command-group-toggle"><input id="uCommandStandardBearerEnabled" type="checkbox" onchange="updateUnitCommandGroupFields()"> Standard Bearer</label>
+<div id="uCommandStandardBearerFields" class="unit-command-group-fields hidden">
+<div class="field"><label>Standard Bearer upgrade cost (pts)</label><input id="uCommandStandardBearerCost" type="number" min="0" step="1" placeholder="0"></div>
+<div class="field"><label>Magic Standard allowance (pts)</label><input id="uCommandMagicStandardLimit" type="number" min="0" step="1" placeholder="0"></div>
+</div>
+</div>
+<div class="unit-command-group-card">
+<label class="unit-command-group-toggle"><input id="uCommandMusicianEnabled" type="checkbox" onchange="updateUnitCommandGroupFields()"> Musician</label>
+<div id="uCommandMusicianFields" class="unit-command-group-fields hidden">
+<div class="field"><label>Musician upgrade cost (pts)</label><input id="uCommandMusicianCost" type="number" min="0" step="1" placeholder="0"></div>
+</div>
+</div>
+</div>
 <h3>Magic Items</h3>
 <div class="field"><label>Magic Items Allowance (pts)</label><input id="unitMagicItemLimit" type="number" min="0" step="1" placeholder="0"></div>
 <p class="muted">Record magic items separately from normal equipment.</p>
@@ -1827,6 +1860,18 @@ const equipmentCosts={};
 basicEquipmentIds.forEach(id=>{ equipmentCosts[id]=0; });
 optionEquipment.forEach(o=>{ equipmentCosts[o.id]=o.cost; });
 
+const existingCommandGroup=existing?armyCommandGroupDefinition(existing):null;
+const commandGroupRoles={};
+if(document.getElementById("uCommandChampionEnabled").checked)commandGroupRoles.champion={...(existingCommandGroup?.roles?.champion?.name?{name:existingCommandGroup.roles.champion.name}:{}),cost:parsePointCost(document.getElementById("uCommandChampionCost").value)};
+if(document.getElementById("uCommandStandardBearerEnabled").checked)commandGroupRoles.standardBearer={label:"Standard Bearer",cost:parsePointCost(document.getElementById("uCommandStandardBearerCost").value)};
+if(document.getElementById("uCommandMusicianEnabled").checked)commandGroupRoles.musician={label:"Musician",cost:parsePointCost(document.getElementById("uCommandMusicianCost").value)};
+const commandGroupConfig={
+ roles:commandGroupRoles,
+ championMagicItemLimit:parsePointCost(document.getElementById("uCommandChampionMagicItemLimit").value),
+ magicStandardLimit:parsePointCost(document.getElementById("uCommandMagicStandardLimit").value),
+ championChaosMutationLimit:parsePointCost(existingCommandGroup?.championChaosMutationLimit),
+ magicStandardPer1000:parsePointCost(existingCommandGroup?.magicStandardPer1000)
+};
 let unit={
 id:existing?existing.id:uid(),
 name,
@@ -1858,6 +1903,8 @@ magicItems:pendingMagicItems.map(e=>({...e})),
 chaosMutations:unitFactionAllowsChaosMutations(factionId)?pendingChaosMutations.map(e=>({...e})):[],
 magicItemLimit:parsePointCost(document.getElementById("unitMagicItemLimit").value),
 chaosMutationLimit:unitFactionAllowsChaosMutations(factionId)?parsePointCost(document.getElementById("unitChaosMutationLimit").value):0,
+commandGroupConfigured:true,
+commandGroup:commandGroupConfig,
 desc:document.getElementById("uDesc").value
 };
 
@@ -1884,11 +1931,24 @@ renderArmies();
 alert("Unit saved successfully.");
 }
 
+function updateUnitCommandGroupFields(){
+ const controls=[
+  ["uCommandChampionEnabled","uCommandChampionFields"],
+  ["uCommandStandardBearerEnabled","uCommandStandardBearerFields"],
+  ["uCommandMusicianEnabled","uCommandMusicianFields"]
+ ];
+ controls.forEach(([checkboxId,fieldsId])=>{
+  const checkbox=document.getElementById(checkboxId),fields=document.getElementById(fieldsId);
+  if(checkbox&&fields)fields.classList.toggle("hidden",!checkbox.checked);
+ });
+}
 function resetUnitForm() {
-["uName","uPoints","uDesc","editUnitId","uBaseSize","uUnitSize","uWizardUpgrade2","uWizardUpgrade3","uWizardUpgrade4","unitMagicItemLimit","unitChaosMutationLimit","sM","sWS","sBS","sS","sT","sW","sI","sA","sLd","customRuleName","customRuleDesc","unitCustomEquipmentEditId","unitCustomEquipmentName","unitCustomEquipmentDesc","unitCustomEquipmentRange","unitCustomEquipmentStrength","unitCustomEquipmentAp","unitCustomEquipmentSpecialRules","unitCustomEquipmentNotes"].forEach(id=>document.getElementById(id).value="");
+["uName","uPoints","uDesc","editUnitId","uBaseSize","uUnitSize","uWizardUpgrade2","uWizardUpgrade3","uWizardUpgrade4","unitMagicItemLimit","unitChaosMutationLimit","uCommandChampionCost","uCommandChampionMagicItemLimit","uCommandStandardBearerCost","uCommandMagicStandardLimit","uCommandMusicianCost","sM","sWS","sBS","sS","sT","sW","sI","sA","sLd","customRuleName","customRuleDesc","unitCustomEquipmentEditId","unitCustomEquipmentName","unitCustomEquipmentDesc","unitCustomEquipmentRange","unitCustomEquipmentStrength","unitCustomEquipmentAp","unitCustomEquipmentSpecialRules","unitCustomEquipmentNotes"].forEach(id=>document.getElementById(id).value="");
 document.getElementById("uCategory").value="Core";
 document.getElementById("uTroopType").value="";
 document.getElementById("uNamedCharacter").checked=false;
+["uCommandChampionEnabled","uCommandStandardBearerEnabled","uCommandMusicianEnabled"].forEach(id=>document.getElementById(id).checked=false);
+updateUnitCommandGroupFields();
 document.getElementById("uWizardLevel").value="0";pendingWizardLores=[];renderWizardUpgradeFields();
 pendingCustomRules=[];pendingCustomEquipment=[];pendingMagicItems=[];pendingChaosMutations=[];resetUnitCustomEquipmentForm();updateUnitCreatorFactionSections();
 document.getElementById("unitMagicItemName").value="";document.getElementById("unitMagicItemDesc").value="";document.getElementById("unitChaosMutationName").value="";document.getElementById("unitChaosMutationDesc").value="";renderUnitSpecialLists();
@@ -1917,6 +1977,17 @@ pendingWizardLores=Array.isArray(u.wizardLores)?[...u.wizardLores]:[];
 renderWizardUpgradeFields();
 document.getElementById("unitMagicItemLimit").value=u.magicItemLimit??"";
 document.getElementById("unitChaosMutationLimit").value=u.chaosMutationLimit??"";
+const commandGroup=armyCommandGroupDefinition(u)||{roles:{}};
+const commandChampion=commandGroup.roles?.champion,commandStandardBearer=commandGroup.roles?.standardBearer,commandMusician=commandGroup.roles?.musician;
+document.getElementById("uCommandChampionEnabled").checked=!!commandChampion;
+document.getElementById("uCommandChampionCost").value=commandChampion?.cost??"";
+document.getElementById("uCommandChampionMagicItemLimit").value=commandGroup.championMagicItemLimit??"";
+document.getElementById("uCommandStandardBearerEnabled").checked=!!commandStandardBearer;
+document.getElementById("uCommandStandardBearerCost").value=commandStandardBearer?.cost??"";
+document.getElementById("uCommandMagicStandardLimit").value=commandGroup.magicStandardLimit??"";
+document.getElementById("uCommandMusicianEnabled").checked=!!commandMusician;
+document.getElementById("uCommandMusicianCost").value=commandMusician?.cost??"";
+updateUnitCommandGroupFields();
 ["M","WS","BS","S","T","W","I","A","Ld"].forEach(k=>{document.getElementById("s"+k).value=u.stats?.[k]||"";});
 editingRuleIds=u.ruleIds||[];editingRuleValues=u.ruleValues||{};editingRuleFactions=u.ruleFactions||{};
 const normalized=normalizeUnit(u);
@@ -2476,6 +2547,7 @@ function defaultArmyEquipmentChoices(unit,selectedOptionIds=[]){
  return choices;
 }
 function armyCommandGroupDefinition(unit){
+ if(unit?.commandGroupConfigured)return {...(unit.commandGroup||{}),roles:{...(unit.commandGroup?.roles||{})}};
  const sourceKey=String(unit?.sourceKey||"");
  const slug=sourceKey.includes(":")?sourceKey.slice(sourceKey.lastIndexOf(":")+1):String(unit?.id||"").replace(/^br_unit_/,"");
  const definitions={
@@ -2499,7 +2571,7 @@ function armyEntryCommandGroupNotes(entry,unit){
  const config=armyCommandGroupDefinition(unit),selected=entry?.commandGroup||{};
  if(!config)return [];
  return Object.entries(config.roles).filter(([role])=>selected[role]).map(([role,upgrade])=>{
-  const label=role==="champion"?"Champion ("+upgrade.name+")":upgrade.label;
+  const label=role==="champion"?(upgrade.name?"Champion ("+upgrade.name+")":"Champion"):(upgrade.label||"Standard Bearer");
   return label+" · +"+parsePointCost(upgrade.cost)+" pts";
  });
 }
@@ -2507,8 +2579,10 @@ function renderArmyCommandGroup(entry,unit){
  const config=armyCommandGroupDefinition(unit);
  if(!config)return "";
  const selected=entry.commandGroup||{};
- const rows=Object.entries(config.roles).map(([role,upgrade])=>{
-  const label=role==="champion"?"Champion ("+upgrade.name+")":upgrade.label;
+ const roles=Object.entries(config.roles||{});
+ if(!roles.length)return "";
+ const rows=roles.map(([role,upgrade])=>{
+  const label=role==="champion"?(upgrade.name?"Champion ("+upgrade.name+")":"Champion"):(upgrade.label||"Standard Bearer");
   return '<label class="army-profile-control"><input type="checkbox" '+(selected[role]?"checked":"")+' onchange="setArmyEntryCommandGroup(&quot;'+esc(entry.id)+'&quot;,&quot;'+role+'&quot;,this.checked)"><span>'+esc(label)+'</span><em class="army-profile-cost">+'+parsePointCost(upgrade.cost)+' pts</em></label>';
  }).join("");
  return '<section class="army-unit-profile-section army-command-group"><h4>Command Group</h4><div class="army-profile-control-list">'+rows+'</div><small class="muted">Command Group upgrades are purchased per unit.</small></section>';
@@ -2534,15 +2608,15 @@ function setArmyEntryCommandGroup(entryId,role,checked){
 }
 function armyEntryMagicItemCap(entry,unit){
  const config=armyCommandGroupDefinition(unit);
- return config?((entry?.commandGroup?.champion)?parsePointCost(config.championMagicItemLimit):0):parsePointCost(unit?.magicItemLimit);
+ return config?.roles?.champion?((entry?.commandGroup?.champion)?parsePointCost(config.championMagicItemLimit):0):parsePointCost(unit?.magicItemLimit);
 }
 function armyEntryMagicStandardCap(entry,unit){
  const config=armyCommandGroupDefinition(unit);
- return config&&entry?.commandGroup?.standardBearer?parsePointCost(config.magicStandardLimit):0;
+ return config?.roles?.standardBearer&&entry?.commandGroup?.standardBearer?parsePointCost(config.magicStandardLimit):0;
 }
 function armyEntryChaosMutationCap(entry,unit){
  const config=armyCommandGroupDefinition(unit);
- return config?((entry?.commandGroup?.champion)?parsePointCost(config.championChaosMutationLimit):0):parsePointCost(unit?.chaosMutationLimit);
+ return config?.roles?.champion?((entry?.commandGroup?.champion)?parsePointCost(config.championChaosMutationLimit):0):parsePointCost(unit?.chaosMutationLimit);
 }
 function armyEntryMagicItemList(entry,unit){
  const cap=armyEntryMagicItemCap(entry,unit);
