@@ -2206,7 +2206,7 @@ ${(profileUnit.optionEquipment||[]).some(o=>equipmentById(o.id))?'<div class="mu
 const item=equipmentById(o.id);
 return item?`<span class="tag option">${esc(item.name)} (+${parsePointCost(o.cost)} pts)</span>`:"";
 }).join("")+'</div>':""}
-
+${(u.customEquipment||[]).length?'<div class="muted" style="margin-top:6px"><b>Custom Equipment:</b> '+(u.customEquipment||[]).map(item=>'<span class="tag">'+esc(unitBearerPrefix(u,item.bearer)+item.name)+'</span>').join("")+'</div>':""}
 ${unitItemList(u,"magicItems","magic item").length?'<div><b>Magic Items</b>'+renderUnitSimpleItems(sortMagicItemsByPoints(unitItemList(u,"magicItems","magic item")))+'</div>':""}
 ${unitItemList(u,"chaosMutations","chaos mutation").length?'<div style="margin-top:8px"><b>Chaos Mutations</b>'+renderUnitSimpleItems(unitItemList(u,"chaosMutations","chaos mutation"))+'</div>':""}
 
@@ -2340,10 +2340,11 @@ function buildPdfUnitCard(u,compact) {
 const profile=normalizeUnit(u);
 const faction=factions.find(f=>f.id===u.factionId);
 const stats=["M","WS","BS","S","T","W","I","A","Ld"];
-const included=(profile.basicEquipmentIds||[]).map(equipmentById).filter(Boolean);
+const included=(profile.basicEquipmentIds||[]).map(id=>{const item=equipmentById(id);return item?{...item,id}:null;}).filter(Boolean);
 const options=profile.optionEquipment||[];
 const assigned=unitRuleDetails(profile);
 const custom=profile.customRules||[];
+const customEquipment=profile.customEquipment||[];
 const definedMutations=unitItemList(profile,"chaosMutations","chaos mutation");
 const selectedMutations=Array.isArray(profile.armySelectedChaosMutations)?profile.armySelectedChaosMutations:[];
 const mutations=selectedMutations.length
@@ -2353,7 +2354,7 @@ const magicItems=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicI
 const magicStandards=sortMagicItemsByPoints(Array.isArray(profile.armySelectedMagicStandards)?profile.armySelectedMagicStandards:[]);
 const commandGroupNotes=Array.isArray(profile.armyCommandGroupNotes)?profile.armyCommandGroupNotes:[];
 const championEquipment=Array.isArray(profile.armyChampionEquipment)?profile.armyChampionEquipment:[];
-const championEquipmentHtml=championEquipment.length?'<p class="compact-line"><strong>Champion Equipment:</strong> '+championEquipment.map(item=>esc(item.name)+(parsePointCost(item.cost)?' (+'+parsePointCost(item.cost)+' pts)':'')).join(", ")+'</p>':"";
+const championEquipmentHtml=championEquipment.length?'<p class="compact-line"><strong>Champion Equipment:</strong> '+championEquipment.map(item=>esc(unitBearerPrefix(profile,item.bearer)+item.name)+(parsePointCost(item.cost)?' (+'+parsePointCost(item.cost)+' pts)':'')).join(", ")+'</p>':"";
 const wizardLevel=Number(profile.armySelectedWizardLevel??profile.wizardLevel??0);
 const wizardLores=Array.isArray(profile.wizardLores)?profile.wizardLores:[];
 const armyExclusiveChoiceNotes=Array.isArray(profile.armyExclusiveChoiceNotes)?profile.armyExclusiveChoiceNotes:[];
@@ -2361,8 +2362,8 @@ const points=parsePointCost(profile.points);
 const statHead=stats.map(k=>'<th>'+k+'</th>').join("");
 const statBody=stats.map(k=>'<td>'+esc((profile.stats||{})[k]||"-")+'</td>').join("");
 const championStatsLine=renderPdfChampionStats(profile,profile.armySelectedChampion);
-const normalRules=assigned.map(r=>esc(r.label)).join(", ");
-const customRulesHtml=custom.length?custom.map(r=>'<p class="compact-line"><strong>'+esc(r.name)+'</strong>'+(r.desc?': '+esc(r.desc):"")+'</p>').join(""):"";
+const normalRules=assigned.map(r=>esc(unitBearerPrefix(profile,r.bearer)+r.label)).join(", ");
+const customRulesHtml=custom.length?custom.map(r=>'<p class="compact-line"><strong>'+esc(unitBearerPrefix(profile,r.bearer)+r.name)+'</strong>'+(r.desc?': '+esc(r.desc):"")+'</p>').join(""):"";
 if(compact) {
 return `<article class="unit-card compact">
 <header class="unit-head">
@@ -2375,9 +2376,10 @@ return `<article class="unit-card compact">
 ${championStatsLine}
 ${renderPdfMountStats(profile)}
 <p class="compact-line"><strong>Base size:</strong> ${esc(profile.baseSize||"—")} · <strong>Unit size:</strong> ${esc(profile.unitSize||"—")} · <strong>Troop type:</strong> ${esc(profile.troopType||"—")}${wizardLevel?' · <strong>Wizard Level:</strong> '+wizardLevel:""}${wizardLores.length?' · <strong>Wizard Lores:</strong> '+wizardLores.map(esc).join(", "):""}${profile.isNamedCharacter?' · <strong>Named Character</strong>':""}</p>
-<p class="compact-line"><strong>Equipment:</strong> ${included.length?included.map(e=>esc(e.name)).join(", "):"—"}</p>
+<p class="compact-line"><strong>Equipment:</strong> ${included.length?included.map(e=>esc(unitEquipmentBearerPrefix(profile,e.id)+e.name)).join(", "):"—"}</p>
 ${commandGroupNotes.length?'<p class="compact-line"><strong>Command Group:</strong> '+commandGroupNotes.map(esc).join(", ")+'</p>':""}
 ${championEquipmentHtml}
+${customEquipment.length?'<p class="compact-line"><strong>Custom Equipment:</strong> '+customEquipment.map(item=>esc(unitBearerPrefix(profile,item.bearer)+item.name)).join(", ")+'</p>':""}
 ${armyExclusiveChoiceNotes.length?'<p class="compact-line"><strong>Unit choices:</strong> '+armyExclusiveChoiceNotes.map(esc).join("; ")+'</p>':""}
 ${magicStandards.length?'<p class="compact-line"><strong>Magic Standard:</strong> '+magicStandards.map(e=>esc(e.name)).join(", ")+'</p>':""}
 ${magicItems.length?'<p class="compact-line"><strong>Magic Items:</strong> '+magicItems.map(e=>esc(e.name)).join(", ")+'</p>':""}
@@ -2401,7 +2403,7 @@ ${renderPdfMountStats(profile)}
 <div class="unit-sections">
 <section>
 <h3>Equipment</h3>
-${included.length?`<ul class="plain">${included.map(e=>`<li><strong>${esc(e.name)}</strong>${e.desc? ` — ${esc(e.desc)}`:""}</li>`).join("")}</ul>`:'<p class="empty-line">No equipment.</p>'}
+${included.length?`<ul class="plain">${included.map(e=>`<li><strong>${esc(unitEquipmentBearerPrefix(profile,e.id)+e.name)}</strong>${e.desc? ` — ${esc(e.desc)}`:""}</li>`).join("")}</ul>${renderPdfUnitCustomEquipment(customEquipment,profile)}`:'<p class="empty-line">No equipment.</p>'}
 </section>
 ${commandGroupNotes.length?`<section><h3>Command Group</h3><ul class="plain">${commandGroupNotes.map(choice=>'<li>'+esc(choice)+'</li>').join("")}</ul></section>`:""}
 ${championEquipment.length?`<section><h3>Champion Equipment</h3><ul class="plain">${championEquipment.map(item=>'<li>'+esc(item.name)+(parsePointCost(item.cost)?' <span class="pts">+'+parsePointCost(item.cost)+' pts</span>':"")+'</li>').join("")}</ul></section>`:""}
@@ -2412,7 +2414,7 @@ ${options.length?`<section>
 <ul class="plain">${options.map(o=>{
 const item=equipmentById(o.id);
 if(!item) return "";
-return `<li><strong>${esc(item.name)}</strong> <span class="pts">+${parsePointCost(o.cost)} pts</span>${item.desc? ` — ${esc(item.desc)}`:""}</li>`;
+return `<li><strong>${esc(unitEquipmentBearerPrefix(profile,o.id)+item.name)}</strong> <span class="pts">+${parsePointCost(o.cost)} pts</span>${item.desc? ` — ${esc(item.desc)}`:""}</li>`;
 }).join("")}</ul>
 </section>`:""}
 ${magicItems.length?`<section><h3>Magic Items</h3>${renderUnitSimpleItems(magicItems)}</section>`:""}
@@ -3666,9 +3668,9 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const weaponsHtml=renderArmyEntryRadioGroup(entry,"Weapons","Weapons",weapon,choices.Weapons,false,baseWeapons);
    const rangedHtml=renderArmyEntryRadioGroup(entry,"Ranged Weapons","Missile Weapons",ranged,choices["Ranged Weapons"],false,baseRanged);
    const armourHtml=renderArmyEntryRadioGroup(entry,"Armour","Armour",armour,choices.Armour,!baseArmour.length,baseArmour);
-   const additionalHtml=additional.length?'<div class="army-profile-optional-group"><h5>Options:</h5><div class="army-profile-control-list">'+additional.map(x=>{const checked=(entry.selectedAdditionalEquipmentIds||[]).includes(x.id);return '<label class="army-profile-control"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleArmyEntryAdditionalEquipment(&quot;'+esc(entry.id)+'&quot;,&quot;'+esc(x.id)+'&quot;,this.checked)"><span>'+esc(x.name)+'</span><em class="army-profile-cost">'+parsePointCost(x.cost)+' pts</em></label>';}).join("")+'</div></div>':"";
-   const startingHtml=starting.length?'<div class="army-profile-equipment-list">'+starting.map(x=>esc(x.name==="Shield"&&String(unit.sourceKey||"").endsWith(":primal-warherd")?"Shield (Ungors)":x.name)).join(", ")+'</div>':'<div class="army-profile-empty">No starting equipment.</div>';
-   const custom=profile.customEquipment||[],customHtml=custom.length?renderUnitCustomEquipment(custom):"";
+   const additionalHtml=additional.length?'<div class="army-profile-optional-group"><h5>Options:</h5><div class="army-profile-control-list">'+additional.map(x=>{const checked=(entry.selectedAdditionalEquipmentIds||[]).includes(x.id);return '<label class="army-profile-control"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleArmyEntryAdditionalEquipment(&quot;'+esc(entry.id)+'&quot;,&quot;'+esc(x.id)+'&quot;,this.checked)"><span>'+esc(unitEquipmentBearerPrefix(unit,x.id)+x.name)+'</span><em class="army-profile-cost">'+parsePointCost(x.cost)+' pts</em></label>';}).join("")+'</div></div>':"";
+   const startingHtml=starting.length?'<div class="army-profile-equipment-list">'+starting.map(x=>esc(unitEquipmentBearerPrefix(unit,x.id)+(x.name==="Shield"&&String(unit.sourceKey||"").endsWith(":primal-warherd")?"Shield (Ungors)":x.name))).join(", ")+'</div>':'<div class="army-profile-empty">No starting equipment.</div>';
+   const custom=profile.customEquipment||[],customHtml=custom.length?renderUnitCustomEquipment(custom,unit):"";
    const equipmentHtml='<section class="army-unit-profile-section"><h4>Equipment:</h4>'+startingHtml+customHtml+'</section>';
    const magicHtml=renderArmyEntrySpecialSection(entry,unit,"magicItems"),standardHtml=renderArmyEntrySpecialSection(entry,unit,"magicStandards"),mutHtml=renderArmyEntrySpecialSection(entry,unit,"chaosMutations");
    const wizardHtml=renderArmyWizardLevelControl(entry,unit),exclusiveHtml=renderArmyExclusiveEquipmentGroups(entry,exclusiveGroups),commandHtml=renderArmyCommandGroup(entry,unit),championEquipmentHtml=renderArmyChampionEquipment(entry,unit);
@@ -3680,8 +3682,8 @@ function renderArmyEntriesByCategory(entries,showGroupHeading=true){
    const modelCountHint=modelBounds.canAdd?'Minimum: '+modelBounds.min+' · '+(Number.isFinite(modelBounds.max)?'Maximum: '+modelBounds.max:'No maximum specified'):(modelBounds.defined?'Fixed model count.':'No numeric Unit Size rule is configured; additional models are disabled.');
    const modelCountHtml='<section class="army-unit-profile-section army-model-count-section"><div class="army-model-count-row"><strong>Models</strong>'+(modelBounds.canAdd?'<div class="army-model-count-controls"><button type="button" '+(modelCount<=modelBounds.min?'disabled':'')+' aria-label="Remove one model" title="Remove one model" onclick="changeArmyEntryModelCount(&quot;'+esc(entry.id)+'&quot;,-1)">−</button><input class="army-model-count-input" type="number" inputmode="numeric" min="'+modelBounds.min+'" '+(Number.isFinite(modelBounds.max)?'max="'+modelBounds.max+'"':'')+' step="1" value="'+modelCount+'" aria-label="Number of models in '+esc(unit.name)+'" onchange="setArmyEntryModelCount(&quot;'+esc(entry.id)+'&quot;,this.value)" onkeydown="if(event.key===\'Enter\'){this.blur()}"><button type="button" '+(Number.isFinite(modelBounds.max)&&modelCount>=modelBounds.max?'disabled':'')+' aria-label="Add one model" title="Add one model" onclick="changeArmyEntryModelCount(&quot;'+esc(entry.id)+'&quot;,1)">+</button></div>':'<span class="army-model-count-value">'+modelCount+'</span>')+'</div><div class="army-model-count-hint">'+esc(modelCountHint)+'</div></section>';
    const general=hero?'<label class="army-profile-general"><input type="checkbox" '+(armyEntriesGeneral(armies.find(a=>a.id===selectedArmyId),entry.id)?'checked':'')+' onchange="setArmyEntryGeneral(&quot;'+esc(entry.id)+'&quot;,this.checked)"> General <em class="army-profile-cost">free</em></label>':"";
-   const rules=unitRuleDetails(profile).map(x=>'<a class="rlink" data-name="'+esc(x.label)+'">'+esc(x.label)+'</a>');
-   const customRulesHtml=(profile.customRules||[]).length?'<div class="army-profile-custom-rules"><h5>Custom Special Rules:</h5>'+(profile.customRules||[]).map(x=>'<div><strong>'+esc(x.name)+'</strong>'+(x.desc?': '+esc(x.desc):'')+'</div>').join("")+'</div>':"";
+   const rules=unitRuleDetails(profile).map(x=>'<a class="rlink" data-name="'+esc(x.label)+'">'+esc(unitBearerPrefix(profile,x.bearer)+x.label)+'</a>');
+   const customRulesHtml=(profile.customRules||[]).length?'<div class="army-profile-custom-rules"><h5>Custom Special Rules:</h5>'+(profile.customRules||[]).map(x=>'<div><strong>'+esc(unitBearerPrefix(profile,x.bearer)+x.name)+'</strong>'+(x.desc?': '+esc(x.desc):'')+'</div>').join("")+'</div>':"";
    const rulesHtml='<section class="army-unit-profile-section army-profile-rules">'+customRulesHtml+'<h4>Special Rules:</h4>'+(rules.length?rules.join(", "):'<span class="army-profile-empty">No special rules.</span>')+'</section>';
    const desc=String(unit.desc||"").trim(),note=desc&&!/(magic items?|chaos mutations?).*up to\\s*\\d+/i.test(desc)?'<p class="army-unit-note">'+esc(desc)+'</p>':"";
    let html='<div class="army-unit-profile-wrap"><button type="button" class="army-unit-profile-close" title="Remove unit from army" aria-label="Remove '+esc(unit.name)+' from army" onclick="removeArmyEntry(&quot;'+esc(entry.id)+'&quot;)">×</button><details class="army-unit-profile" data-entry-profile="'+esc(entry.id)+'"><summary class="army-unit-profile-header"><div><div class="army-unit-profile-title">'+esc(unit.name)+'</div><div class="army-unit-profile-points"><span id="entryModelCount-'+esc(entry.id)+'">'+modelCount+' '+(modelCount===1?'model':'models')+'</span> · <span id="entryCost-'+esc(entry.id)+'">'+points+'</span> pts</div></div><span class="army-unit-profile-toggle" aria-hidden="true">⌄</span></summary><div class="army-unit-profile-body">';
